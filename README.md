@@ -54,6 +54,76 @@ ng e2e
 
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
+## Deployment
+
+### Docker
+
+The project includes a multi-stage `Dockerfile` that builds the Angular app with Node.js 22 (`npm ci` + production build) and serves the compiled static files from `dist/app-platform-console/browser` using lightweight `nginx:alpine`.
+
+#### Build the Docker image
+
+```bash
+docker build -t app-platform-console .
+```
+
+#### Run the Docker container
+
+```bash
+docker run -d -p 8080:80 --name app-platform-console app-platform-console
+```
+
+Then open `http://localhost:8080/` in your browser. Nginx is configured in `nginx.conf` to serve `index.html` for unknown routes, supporting Angular client-side routing.
+
+### GitHub Pages (GitHub Actions)
+
+Deployment is automated via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) and does not require Docker installed locally.
+
+#### Required GitHub repository settings
+
+1. **Enable GitHub Pages with Actions**
+   - Go to **Settings → Pages → Build and deployment**.
+   - Set **Source** to **GitHub Actions**.
+2. **Allow workflow tag creation**
+   - Go to **Settings → Actions → General → Workflow permissions**.
+   - Ensure **Read and write permissions** is allowed (or keep default since the workflow explicitly requests minimum job-level permissions: `pages: write`, `id-token: write`, and `contents: write` only for the tagging job).
+3. **Optional repository variables** (**Settings → Secrets and variables → Actions → Variables**)
+   - `NODE_VERSION` (default: `22`)
+   - `ANGULAR_OUTPUT_DIR` (default: `dist/app-platform-console/browser`)
+   - `DOCKER_IMAGE_NAME` (default: `app-platform-console`)
+   - `PAGES_BASE_HREF` (default: repository name, used as `--base-href "/<name>/"`)
+
+#### Automatic deployment and manual runs
+
+- Every push to the `main` branch automatically triggers the workflow:
+  1. Validates that the Docker image builds cleanly with Docker Buildx.
+  2. Installs dependencies with `npm ci` and builds Angular for production using `/<repository-name>/` as the base href.
+  3. Copies `index.html` to `404.html` to support Angular client-side routing on GitHub Pages refresh.
+  4. Deploys the static output to GitHub Pages.
+  5. Creates and pushes the next semantic version tag only after deployment succeeds.
+- You can also trigger a deployment manually from **Actions → Deploy Angular App → Run workflow**.
+- Concurrency is configured to prevent overlapping deployments.
+
+#### Semantic version tagging
+
+After each successful deployment, the workflow pushes a new annotated Git tag using `github-actions[bot]`:
+
+- First deployment: `v1.0.0`
+- Next deployment: `v1.0.1`
+- Subsequent deployments: patch version increments automatically (`v1.0.2`, `v1.0.3`, ...)
+
+Existing tags are fetched before computing the next version, and duplicate tag creation is prevented.
+
+#### Verify deployment tags
+
+Locally:
+
+```bash
+git fetch --tags
+git tag --sort=-v:refname
+```
+
+Or on GitHub, open the repository's **Tags** / **Releases** section.
+
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

@@ -1,0 +1,142 @@
+name: Deploy Angular App
+
+on:
+  # Automatically deploy on pushes to main
+  push:
+    branches:
+      - main
+  # Allow manual deployment from the GitHub Actions tab
+  workflow_dispatch:
+
+# Minimum default permissions; elevated per job only where needed
+permissions:
+  contents: read
+
+# Prevent overlapping deployments and preserve in-progress release tagging
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+# Easy-to-change configuration (can also be overridden via GitHub repository variables)
+env:
+  NODE_VERSION: ${{ vars.NODE_VERSION || '22' }}
+  ANGULAR_OUTPUT_DIR: ${{ vars.ANGULAR_OUTPUT_DIR || 'dist/app-platform-console/browser' }}
+  DOCKER_IMAGE_NAME: ${{ vars.DOCKER_IMAGE_NAME || 'app-platform-console' }}
+
+jobs:
+  # Step 1: Validate Docker build and prepare the GitHub Pages artifact
+  build:
+    name: Build & Validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Validate that the production Docker image builds cleanly
+      - name: Build and validate Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: false
+          tags: ${{ env.DOCKER_IMAGE_NAME }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Build Angular with the repository name as base href for GitHub Pages
+      - name: Build Angular for GitHub Pages
+        env:
+          BASE_HREF: /${{ vars.PAGES_BASE_HREF || github.event.repository.name }}/
+        run: npx ng build --configuration production --base-href "${BASE_HREF}"
+
+      # Fallback page so client-side Angular routes work on direct refresh in GitHub Pages
+      - name: Configure SPA fallback for GitHub Pages
+        run: cp "${ANGULAR_OUTPUT_DIR}/index.html" "${ANGULAR_OUTPUT_DIR}/404.html"
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.ANGULAR_OUTPUT_DIR }}
+
+  # Step 2: Deploy the built static site to GitHub Pages
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  # Step 3: Create and push the next semantic version tag only after deployment succeeds
+  tag:
+    name: Create Deployment Tag
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Calculate, create, and push next version tag
+        run: |
+          # Fetch all existing tags before determining the next version
+          git fetch --tags --force
+
+          # Find the latest semantic version tag (vMAJOR.MINOR.PATCH)
+          LATEST_TAG=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
+
+          if [ -z "$LATEST_TAG" ]; then
+            NEXT_TAG="v1.0.0"
+          else
+            VERSION="${LATEST_TAG#v}"
+            MAJOR=$(echo "$VERSION" | cut -d. -f1)
+            MINOR=$(echo "$VERSION" | cut -d. -f2)
+            PATCH=$(echo "$VERSION" | cut -d. -f3)
+            NEXT_PATCH=$((PATCH + 1))
+            NEXT_TAG="v${MAJOR}.${MINOR}.${NEXT_PATCH}"
+          fi
+
+          # Prevent duplicate tags
+          if git rev-parse -q --verify "refs/tags/${NEXT_TAG}" >/dev/null; then
+            echo "Error: Tag ${NEXT_TAG} already exists."
+            exit 1
+          fi
+
+          # Configure Git identity as github-actions[bot]
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Create annotated tag and push to origin
+          git tag -a "$NEXT_TAG" -m "Release $NEXT_TAG (GitHub Pages deployment)"
+          git push origin "$NEXT_TAG"
+          echo "Created and pushed deployment tag: $NEXT_TAG"
