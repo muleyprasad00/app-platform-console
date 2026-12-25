@@ -1,0 +1,123 @@
+<section class="dashboard">
+  <div class="page-header">
+    <div>
+      <h2>Dashboard</h2>
+      <p class="subtitle">Overview of applications, users, and backend health.</p>
+    </div>
+    <button type="button" class="refresh-btn" (click)="loadOverview()" [disabled]="loading()">
+      {{ loading() ? 'Refreshing...' : 'Refresh' }}
+    </button>
+  </div>
+
+  <app-alert-message
+    type="error"
+    [message]="errorMessage()"
+    (dismissed)="errorMessage.set('')"
+  />
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-label">Applications</span>
+      <strong class="stat-value">{{ loading() ? '—' : applications().length }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Default Application</span>
+      <strong class="stat-value stat-value-sm">{{ loading() ? '—' : defaultAppName() }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Users</span>
+      <strong class="stat-value">{{ loading() || usersCount() === null ? '—' : usersCount() }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">API / Database</span>
+      <strong class="stat-value stat-value-sm">
+        <span
+          class="status-badge"
+          [class.healthy]="apiStatus() === 'healthy'"
+          [class.checking]="apiStatus() === 'checking'"
+        >
+          API: {{ apiStatus() }}
+        </span>
+        <span
+          class="status-badge"
+          [class.healthy]="dbStatus() === 'connected'"
+          [class.checking]="dbStatus() === 'checking'"
+        >
+          DB: {{ dbStatus() }}
+        </span>
+      </strong>
+    </div>
+  </div>
+
+  <div class="health-section">
+    <div class="section-header">
+      <h3>Health Monitoring</h3>
+      <button
+        type="button"
+        class="refresh-btn"
+        (click)="checkHealth()"
+        [disabled]="loading() || checkingHealth()"
+      >
+        {{ checkingHealth() ? 'Checking...' : 'Check Health' }}
+      </button>
+    </div>
+    <div class="health-grid">
+      <div class="health-card">
+        <div class="health-card-header">
+          <div>
+            <strong>API Health</strong>
+            <span class="endpoint">/api/health</span>
+          </div>
+          <span
+            class="status-badge"
+            [class.healthy]="apiStatus() === 'healthy'"
+            [class.checking]="apiStatus() === 'checking'"
+          >
+            {{ apiStatus() }}
+          </span>
+        </div>
+        <p class="health-detail">{{ apiMessage() }}</p>
+      </div>
+
+      <div class="health-card">
+        <div class="health-card-header">
+          <div>
+            <strong>Database Health</strong>
+            <span class="endpoint">/health/db</span>
+          </div>
+          <span
+            class="status-badge"
+            [class.healthy]="dbStatus() === 'connected'"
+            [class.checking]="dbStatus() === 'checking'"
+          >
+            {{ dbStatus() }}
+          </span>
+        </div>
+        <p class="health-detail">{{ dbMessage() }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="quick-links">
+    <h3>Quick Actions</h3>
+    <div class="links-grid">
+      <a class="link-card" routerLink="/applications">
+        <strong>Applications</strong>
+        <span>Create, update, and select the default application.</span>
+      </a>
+      @if (authService.isAdmin()) {
+        <a class="link-card" routerLink="/users">
+          <strong>Users</strong>
+          <span>Manage user accounts and application assignments.</span>
+        </a>
+      }
+      <a class="link-card" routerLink="/configuration">
+        <strong>Configuration</strong>
+        <span>View, validate, and edit application JSON configs.</span>
+      </a>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,19 @@
+<aside class="sidebar" [class.collapsed]="!isOpen()">
+  <div class="brand">
+    <span class="brand-mark">AP</span>
+    <span class="brand-name">App Platform</span>
+  </div>
+
+  <nav class="nav" aria-label="Main navigation">
+    @for (item of navItems(); track item.route) {
+      <a
+        class="nav-link"
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        (click)="onNavigate()"
+      >
+        {{ item.label }}
+      </a>
+    }
+  </nav>
+</aside>

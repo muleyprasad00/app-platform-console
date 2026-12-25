@@ -1,0 +1,153 @@
+<section class="config-page">
+  <div class="page-header">
+    <div>
+      <h2>Configuration</h2>
+      <p class="subtitle">
+        Select an application and GitHub branch to view, validate, and save JSON configuration.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn"
+      (click)="reloadConfig()"
+      [disabled]="!selectedAppId() || !selectedBranch() || loadingConfig()"
+    >
+      Reload
+    </button>
+  </div>
+
+  <app-alert-message
+    type="error"
+    [message]="errorMessage()"
+    (dismissed)="errorMessage.set('')"
+  />
+
+  <app-alert-message
+    type="success"
+    [message]="successMessage()"
+    (dismissed)="successMessage.set('')"
+  />
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="selectors">
+        <div class="app-selector">
+          <label for="config-app">Application</label>
+          <select
+            id="config-app"
+            [ngModel]="selectedAppId()"
+            (ngModelChange)="onAppChange($event)"
+            [disabled]="loadingApps() || applications().length === 0"
+          >
+            @for (app of applications(); track app.id) {
+              <option [value]="app.app_id">
+                {{ app.name }} ({{ app.app_id }}){{ app.is_default ? ' — Default' : '' }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="app-selector">
+          <label for="config-branch">Branch</label>
+          <select
+            id="config-branch"
+            [ngModel]="selectedBranch()"
+            (ngModelChange)="onBranchChange($event)"
+            [disabled]="loadingBranches() || branches().length === 0"
+          >
+            @for (branch of branches(); track branch.name) {
+              <option [value]="branch.name">{{ branch.name }}</option>
+            }
+          </select>
+        </div>
+
+        @if (files().length > 1) {
+          <div class="app-selector">
+            <label for="config-file">File</label>
+            <select
+              id="config-file"
+              [ngModel]="selectedFile()"
+              (ngModelChange)="onFileChange($event)"
+              [disabled]="loadingConfig()"
+            >
+              @for (file of files(); track file) {
+                <option [value]="file">{{ file }}</option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+
+      @if (selectedBranch()) {
+        <div class="meta">
+          <span>Branch: <strong>{{ selectedBranch() }}</strong></span>
+          @if (selectedFile()) {
+            <span>File: <strong>{{ selectedFile() }}</strong></span>
+          }
+          @if (fileSha()) {
+            <span>SHA: <code>{{ fileSha()?.slice(0, 7) }}</code></span>
+          }
+        </div>
+      }
+    </div>
+
+    @if (loadingApps() || loadingBranches() || loadingConfig()) {
+      <div class="empty-state">Loading configuration...</div>
+    } @else if (applications().length === 0) {
+      <div class="empty-state">No applications available.</div>
+    } @else if (branches().length === 0) {
+      <div class="empty-state">No GitHub branches available.</div>
+    } @else if (files().length === 0) {
+      <div class="empty-state">
+        No JSON configuration files found for "{{ selectedAppId() }}" on branch "{{ selectedBranch() }}".
+      </div>
+    } @else {
+      <div class="editor-wrap">
+        <textarea
+          class="json-editor"
+          aria-label="JSON configuration editor"
+          spellcheck="false"
+          [ngModel]="configText()"
+          (ngModelChange)="onConfigTextChange($event)"
+        ></textarea>
+
+        @if (validationError()) {
+          <div class="validation-error" role="alert">{{ validationError() }}</div>
+        }
+      </div>
+
+      <div class="save-bar">
+        <div class="commit-input">
+          <label for="config-commit-message">Commit message</label>
+          <input
+            id="config-commit-message"
+            type="text"
+            [placeholder]="'Update ' + selectedFile() + ' for ' + selectedAppId()"
+            [ngModel]="commitMessage()"
+            (ngModelChange)="commitMessage.set($event)"
+            [disabled]="saving()"
+          />
+        </div>
+
+        <div class="editor-actions">
+          <button
+            type="button"
+            class="btn"
+            (click)="formatJson()"
+            [disabled]="!!validationError()"
+          >
+            Format JSON
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="saveConfig()"
+            [disabled]="saving() || !!validationError() || !selectedAppId() || !selectedBranch() || !selectedFile()"
+          >
+            {{ saving() ? 'Saving...' : 'Save Configuration' }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</section>

@@ -1,0 +1,173 @@
+# App Platform API Documentation
+
+## 1. Authentication
+
+| Method | Endpoint | Request Body | Description |
+|---|---|---|---|
+| POST | `/auth/login` | `{"email":"...","password":"..."}` | Login and return access token |
+| GET | `/auth/me` | None | Get current logged-in user |
+
+**Authentication rules:**
+- Store `access_token` after successful login.
+- Send token in the request header:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+## 2. Applications
+
+| Method | Endpoint | Request Body | Description |
+|---|---|---|---|
+| GET | `/applications` | None | List accessible applications |
+| POST | `/applications` | Application object | Create application (Admin only) |
+| GET | `/applications/{app_id}` | None | Get application details |
+| PUT | `/applications/{app_id}` | Application fields | Update application (Admin only) |
+| DELETE | `/applications/{app_id}` | None | Delete application (Admin only) |
+| GET | `/applications/{app_id}/config` | None | Read saved configuration |
+| PUT | `/applications/{app_id}/config` | `{"config":{"theme":"dark"}}` | Save configuration |
+
+**Create application example:**
+
+```json
+{
+  "app_id": "sales",
+  "name": "Sales",
+  "is_active": true,
+  "is_default": false
+}
+```
+
+**Configuration rules:**
+- Configuration must be a valid JSON object.
+- Configuration is versioned automatically.
+- The default application cannot be deleted.
+
+## 3. Users
+
+| Method | Endpoint | Request Body | Description |
+|---|---|---|---|
+| GET | `/users` | None | List all users (Admin only) |
+| POST | `/users` | User object | Create user (Admin only) |
+| GET | `/users/{id}` | None | Get user details (Admin only) |
+| PUT | `/users/{id}` | User fields | Update user (Admin only) |
+| DELETE | `/users/{id}` | None | Delete user (Admin only) |
+| GET | `/users/{id}/applications` | None | List assigned applications (Admin only) |
+
+**Create user example:**
+
+```json
+{
+  "name": "Sales User",
+  "email": "user@example.com",
+  "password": "password123",
+  "role": "user",
+  "is_active": true,
+  "application_ids": [2]
+}
+```
+
+**Update user example:**
+
+```json
+{
+  "name": "New Name",
+  "application_ids": [1, 2]
+}
+```
+
+## 4. Health Checks
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Check API status |
+| GET | `/health/db` | Check database connection |
+
+## 5. GitHub Repository
+
+| Method | Endpoint | Parameters / Request Body | Description |
+|---|---|---|---|
+| GET | `/api/github/repository` | None | Get repository information |
+| GET | `/api/github/branches` | None | List repository branches |
+| GET | `/api/github/files` | `?branch=main&path=config.json` | Read repository file |
+| PUT | `/api/github/files` | GitHub file object | Create or update file |
+| POST | `/api/github/branches` | Branch object | Create branch |
+
+**Update file example:**
+
+```json
+{
+  "branch": "main",
+  "path": "config.json",
+  "content": {},
+  "message": "Update config"
+}
+```
+
+**Create branch example:**
+
+```json
+{
+  "branch_name": "feature/config",
+  "source_branch": "main"
+}
+```
+
+## 6. GitHub Configuration Files
+
+| Method | Endpoint | Parameters / Request Body | Description |
+|---|---|---|---|
+| GET | `/api/configurations/applications` | `?branch=development` | List application folders |
+| GET | `/api/configurations/applications/{application}/files` | `?branch=development` | List JSON files |
+| GET | `/api/configurations/applications/{application}/files/{filename}` | `?branch=development` | Read JSON file |
+| PUT | `/api/configurations/applications/{application}/files/{filename}` | Save object | Save JSON file |
+
+**Save configuration file example:**
+
+```json
+{
+  "branch": "development",
+  "content": {},
+  "message": "Update"
+}
+```
+
+## 7. UI Integration Rules
+
+### Login
+- Call `/auth/login` with email and password.
+- Store the returned `access_token`.
+- Include the Bearer token in subsequent authenticated requests.
+
+### Authorization
+- Add Bearer authorization to `/applications`, `/users`, and `/auth/me` requests.
+- Hide admin screens unless `role === "admin"`.
+- Admin users can access all applications.
+- Every active user can access the default application.
+- Other applications require explicit assignment or admin access.
+
+### Error Handling
+
+| Status Code | Meaning |
+|---|---|
+| 401 | Missing or invalid authentication token |
+| 403 | Authenticated user does not have permission |
+| 422 | Invalid request data or configuration |
+
+## 8. Environment & Security
+
+- Keep database passwords, GitHub tokens, and other secrets in server-side environment variables.
+- Never expose `.env` values through API responses.
+- Never commit `.env` files to GitHub.
+- Commit only `.env.example` with placeholder values.
+- Never store passwords in plain text.
+- Protect admin-only APIs with server-side role validation.
+- Validate application configuration before saving it.
+
+---
+
+**Base URL:** `https://<your-api-domain>`
+
+**Content-Type:** `application/json`
+
+**Authentication:** Bearer Token (where required)

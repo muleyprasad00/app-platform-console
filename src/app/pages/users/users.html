@@ -1,0 +1,199 @@
+<section class="users-page">
+  <div class="page-header">
+    <div>
+      <h2>Users</h2>
+      <p class="subtitle">Create, edit, and manage platform user accounts.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn" (click)="loadUsers()" [disabled]="loading()">
+        Refresh
+      </button>
+      <button type="button" class="btn btn-primary" (click)="openCreateForm()">
+        Add User
+      </button>
+    </div>
+  </div>
+
+  <app-alert-message
+    type="error"
+    [message]="errorMessage()"
+    (dismissed)="errorMessage.set('')"
+  />
+
+  <app-alert-message
+    type="success"
+    [message]="successMessage()"
+    (dismissed)="successMessage.set('')"
+  />
+
+  @if (showForm()) {
+    <div class="card form-card">
+      <h3>{{ editingUserId() === null ? 'Create User' : 'Edit User' }}</h3>
+
+      <form class="user-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="form-grid">
+          <div class="field">
+            <label for="user-name">Name</label>
+            <input id="user-name" type="text" formControlName="name" placeholder="Jane Doe" />
+            @if (form.controls.name.touched && form.controls.name.invalid) {
+              <span class="field-error">Name is required.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="user-email">Email</label>
+            <input
+              id="user-email"
+              type="email"
+              formControlName="email"
+              placeholder="jane@example.com"
+            />
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              <span class="field-error">Enter a valid email address.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="user-password">
+              Password {{ editingUserId() !== null ? '(optional)' : '' }}
+            </label>
+            <input
+              id="user-password"
+              type="password"
+              formControlName="password"
+              placeholder="Minimum 8 characters"
+            />
+            @if (form.controls.password.touched && form.controls.password.invalid) {
+              <span class="field-error">Password must be at least 8 characters.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="user-role">Role</label>
+            <select id="user-role" formControlName="role">
+              <option value="user">User</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="checkbox-field">
+          <input type="checkbox" formControlName="is_active" />
+          <span>Active account</span>
+        </label>
+
+        <div class="form-actions">
+          <button type="button" class="btn" (click)="cancelForm()" [disabled]="saving()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Saving...' : 'Save User' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  @if (assigningUser(); as user) {
+    <div class="card form-card">
+      <h3>Assign Applications — {{ user.name }}</h3>
+
+      @if (loadingAssignments()) {
+        <div class="empty-state">Loading applications...</div>
+      } @else if (availableApps().length === 0) {
+        <div class="empty-state">No applications available to assign.</div>
+      } @else {
+        <div class="assignments-list">
+          @for (app of availableApps(); track app.id) {
+            <label class="assignment-item">
+              <input
+                type="checkbox"
+                [checked]="assignedAppIds().has(app.id)"
+                (change)="toggleAppAssignment(app.id, $any($event.target).checked)"
+              />
+              <span class="assignment-info">
+                <strong>{{ app.name }}</strong>
+                <span class="assignment-meta">{{ app.app_id }}</span>
+              </span>
+              @if (app.is_default) {
+                <span class="badge badge-admin">Default</span>
+              }
+            </label>
+          }
+        </div>
+      }
+
+      <div class="form-actions">
+        <button
+          type="button"
+          class="btn"
+          (click)="cancelAssignments()"
+          [disabled]="savingAssignments()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="saveAssignments()"
+          [disabled]="loadingAssignments() || savingAssignments()"
+        >
+          {{ savingAssignments() ? 'Saving...' : 'Save Assignments' }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <div class="card table-card">
+    @if (loading()) {
+      <div class="empty-state">Loading users...</div>
+    } @else if (users().length === 0) {
+      <div class="empty-state">No users found.</div>
+    } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th class="actions-col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of users(); track user.id) {
+            <tr>
+              <td>{{ user.name }}</td>
+              <td>{{ user.email }}</td>
+              <td>
+                <span class="badge" [class.badge-admin]="user.role === 'admin'">
+                  {{ user.role }}
+                </span>
+              </td>
+              <td>
+                <span class="badge" [class.badge-active]="user.is_active">
+                  {{ user.is_active ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td class="actions-col">
+                <button type="button" class="btn btn-sm" (click)="openAssignments(user)">
+                  Apps
+                </button>
+                <button type="button" class="btn btn-sm" (click)="openEditForm(user)">
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-danger"
+                  (click)="onDelete(user)"
+                >
+                  Delete
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>

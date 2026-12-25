@@ -1,0 +1,110 @@
+export interface ApplicationItem {
+  id: number;
+  app_id: string;
+  name: string;
+  is_active: boolean;
+  is_default: boolean;
+}
+
+export interface ApplicationCreatePayload {
+  app_id: string;
+  name: string;
+  is_active: boolean;
+  is_default?: boolean;
+}
+
+export interface ApplicationUpdatePayload {
+  app_id?: string;
+  name?: string;
+  is_active?: boolean;
+  is_default?: boolean;
+}
+
+export interface UserItem {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+  is_active: boolean;
+}
+
+export interface UserCreatePayload {
+  name: string;
+  email: string;
+  password: string;
+  role: 'admin' | 'user';
+  is_active: boolean;
+  application_ids?: number[];
+}
+
+export interface UserUpdatePayload {
+  name?: string;
+  email?: string;
+  password?: string;
+  role?: 'admin' | 'user';
+  is_active?: boolean;
+  application_ids?: number[];
+}
+
+export interface HealthResponse {
+  status: string;
+  message: string;
+}
+
+export interface DatabaseHealthResponse {
+  status: string;
+  database: string;
+}
+
+export interface ConfigResponse {
+  application_id: string;
+  config: Record<string, unknown>;
+  version: number;
+  updated_at: string | null;
+}
+
+export interface GitHubRepository {
+  id: number;
+  name: string;
+  full_name: string;
+  private: boolean;
+  visibility?: string;
+  description?: string;
+  html_url: string;
+  default_branch: string;
+}
+
+export interface GitHubBranch {
+  name: string;
+  commit?: string;
+  url?: string;
+  html_url?: string;
+}
+
+export interface GitHubBranchCreatePayload {
+  branch_name: string;
+  source_branch: string;
+}
+
+export interface GitHubConfigFileResponse {
+  application: string;
+  filename: string;
+  branch: string;
+  content: Record<string, unknown>;
+  sha?: string | null;
+}
+
+export interface GitHubConfigWritePayload {
+  branch: string;
+  content: Record<string, unknown>;
+  message: string;
+}
+
+export interface GitHubConfigWriteResponse {
+  operation: 'created' | 'updated';
+  application: string;
+  filename: string;
+  branch: string;
+  commit_sha?: string | null;
+  commit_url?: string | null;
+}

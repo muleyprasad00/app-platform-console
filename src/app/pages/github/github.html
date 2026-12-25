@@ -1,0 +1,326 @@
+<section class="github-page">
+  <div class="page-header">
+    <div>
+      <h2>GitHub Repository</h2>
+      <p class="subtitle">Inspect the configured repository and manage branches.</p>
+    </div>
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn"
+        (click)="loadRepositoryData()"
+        [disabled]="loading()"
+      >
+        {{ loading() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+    </div>
+  </div>
+
+  <app-alert-message
+    type="error"
+    [message]="errorMessage()"
+    (dismissed)="errorMessage.set('')"
+  />
+
+  <app-alert-message
+    type="success"
+    [message]="successMessage()"
+    (dismissed)="successMessage.set('')"
+  />
+
+  @if (loading() && !repository()) {
+    <div class="card empty-state">Loading repository information...</div>
+  } @else if (repository(); as repo) {
+    <div class="card repo-card">
+      <div class="repo-header">
+        <div>
+          <h3>{{ repo.full_name }}</h3>
+          <p class="repo-description">
+            {{ repo.description || 'No description provided.' }}
+          </p>
+        </div>
+        <span class="badge" [class.badge-private]="repo.private">
+          {{ repo.visibility || (repo.private ? 'private' : 'public') }}
+        </span>
+      </div>
+
+      <dl class="repo-meta">
+        <div>
+          <dt>Default Branch</dt>
+          <dd><code>{{ repo.default_branch }}</code></dd>
+        </div>
+        <div>
+          <dt>Repository ID</dt>
+          <dd>{{ repo.id }}</dd>
+        </div>
+        <div>
+          <dt>URL</dt>
+          <dd>
+            <a [href]="repo.html_url" target="_blank" rel="noopener noreferrer">
+              {{ repo.html_url }}
+            </a>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  }
+
+  <div class="card form-card">
+    <h3>Create Branch</h3>
+    <form class="branch-form" [formGroup]="branchForm" (ngSubmit)="onCreateBranch()">
+      <div class="form-grid">
+        <div class="field">
+          <label for="branch-name">New Branch Name</label>
+          <input
+            id="branch-name"
+            type="text"
+            formControlName="branch_name"
+            placeholder="feature/grid-config"
+            [attr.aria-invalid]="
+              branchForm.controls.branch_name.invalid &&
+              branchForm.controls.branch_name.touched
+            "
+          />
+          @if (
+            branchForm.controls.branch_name.invalid &&
+            branchForm.controls.branch_name.touched
+          ) {
+            <span class="field-error">Branch name is required.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="source-branch">Source Branch</label>
+          <select id="source-branch" formControlName="source_branch">
+            @for (branch of branches(); track branch.name) {
+              <option [value]="branch.name">{{ branch.name }}</option>
+            }
+          </select>
+          @if (
+            branchForm.controls.source_branch.invalid &&
+            branchForm.controls.source_branch.touched
+          ) {
+            <span class="field-error">Source branch is required.</span>
+          }
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="creatingBranch() || branches().length === 0"
+        >
+          {{ creatingBranch() ? 'Creating...' : 'Create Branch' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card table-card">
+    <div class="table-header">
+      <h3>Branches ({{ branches().length }})</h3>
+    </div>
+
+    @if (branches().length === 0) {
+      <div class="empty-state">
+        {{ loading() ? 'Loading branches...' : 'No branches found.' }}
+      </div>
+    } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Branch</th>
+            <th>Commit SHA</th>
+            <th class="actions-col">Link</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (branch of branches(); track branch.name) {
+            <tr>
+              <td>
+                <strong>{{ branch.name }}</strong>
+                @if (repository()?.default_branch === branch.name) {
+                  <span class="badge badge-default">default</span>
+                }
+              </td>
+              <td>
+                @if (branch.commit) {
+                  <code class="sha">{{ branch.commit }}</code>
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </td>
+              <td class="actions-col">
+                @if (branch.html_url) {
+                  <a
+                    class="btn btn-sm"
+                    [href]="branch.html_url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open
+                  </a>
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <div class="card browser-card">
+    <div class="browser-header">
+      <div>
+        <h3>Configuration File Browser</h3>
+        <p class="subtitle">Browse application folders and read JSON configuration files.</p>
+      </div>
+      <div class="field branch-picker">
+        <label for="browse-branch">Branch</label>
+        <select
+          id="browse-branch"
+          [value]="selectedBranch()"
+          (change)="onSelectBranch($any($event.target).value)"
+          [disabled]="branches().length === 0"
+        >
+          @for (branch of branches(); track branch.name) {
+            <option [value]="branch.name">{{ branch.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="browser-grid">
+      <div class="browser-column">
+        <h4>Applications</h4>
+        @if (loadingFolders()) {
+          <p class="muted browser-empty">Loading folders...</p>
+        } @else if (folders().length === 0) {
+          <p class="muted browser-empty">No application folders found.</p>
+        } @else {
+          <ul class="item-list">
+            @for (folder of folders(); track folder) {
+              <li>
+                <button
+                  type="button"
+                  class="list-item-btn"
+                  [class.active]="selectedFolder() === folder"
+                  (click)="onSelectFolder(folder)"
+                >
+                  {{ folder }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="browser-column">
+        <h4>JSON Files</h4>
+        @if (!selectedFolder()) {
+          <p class="muted browser-empty">Select an application folder.</p>
+        } @else if (loadingFiles()) {
+          <p class="muted browser-empty">Loading files...</p>
+        } @else if (files().length === 0) {
+          <p class="muted browser-empty">No JSON files found.</p>
+        } @else {
+          <ul class="item-list">
+            @for (file of files(); track file) {
+              <li>
+                <button
+                  type="button"
+                  class="list-item-btn"
+                  [class.active]="selectedFile() === file"
+                  (click)="onSelectFile(file)"
+                >
+                  {{ file }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="browser-column browser-viewer">
+        <div class="viewer-header">
+          <h4>Configuration Editor</h4>
+          @if (fileData()) {
+            <button
+              type="button"
+              class="btn btn-sm"
+              (click)="formatJson()"
+              [disabled]="savingFile()"
+            >
+              Format JSON
+            </button>
+          }
+        </div>
+        @if (!selectedFile()) {
+          <p class="muted browser-empty">Select a JSON file to inspect and edit its contents.</p>
+        } @else if (loadingFileContent()) {
+          <p class="muted browser-empty">Loading file content...</p>
+        } @else if (fileData(); as data) {
+          <div class="file-meta">
+            <span><strong>{{ data.application }}/{{ data.filename }}</strong></span>
+            <span class="muted">Branch: <code>{{ data.branch }}</code></span>
+            @if (data.sha) {
+              <span class="muted">SHA: <code class="sha">{{ data.sha }}</code></span>
+            }
+          </div>
+
+          <label class="sr-only" for="github-json-editor">JSON configuration content</label>
+          <textarea
+            id="github-json-editor"
+            class="json-editor"
+            spellcheck="false"
+            [ngModel]="editorText()"
+            (ngModelChange)="onEditorTextChange($event)"
+            [attr.aria-invalid]="!!jsonError()"
+          ></textarea>
+
+          @if (jsonError()) {
+            <span class="field-error">{{ jsonError() }}</span>
+          }
+
+          <div class="editor-save-row">
+            <div class="field commit-field">
+              <label for="commit-message">Commit Message</label>
+              <input
+                id="commit-message"
+                type="text"
+                placeholder="Update configuration"
+                [ngModel]="commitMessage()"
+                (ngModelChange)="commitMessage.set($event)"
+                [disabled]="savingFile()"
+              />
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="saveConfigFile()"
+              [disabled]="savingFile() || !!jsonError() || !commitMessage().trim()"
+            >
+              {{ savingFile() ? 'Saving...' : 'Save Changes' }}
+            </button>
+          </div>
+
+          @if (saveResult(); as result) {
+            <div class="save-status">
+              <span class="badge badge-default">{{ result.operation }}</span>
+              <span>{{ result.application }}/{{ result.filename }} on <code>{{ result.branch }}</code></span>
+              @if (result.commit_sha) {
+                <span class="muted">Commit: <code class="sha">{{ result.commit_sha }}</code></span>
+              }
+              @if (result.commit_url) {
+                <a [href]="result.commit_url" target="_blank" rel="noopener noreferrer">View commit</a>
+              }
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</section>

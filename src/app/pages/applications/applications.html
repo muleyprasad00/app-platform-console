@@ -1,0 +1,147 @@
+<section class="applications-page">
+  <div class="page-header">
+    <div>
+      <h2>Applications</h2>
+      <p class="subtitle">Create, edit, and manage registered applications.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn" (click)="loadApplications()" [disabled]="loading()">
+        Refresh
+      </button>
+      @if (authService.isAdmin()) {
+        <button type="button" class="btn btn-primary" (click)="openCreateForm()">
+          Add Application
+        </button>
+      }
+    </div>
+  </div>
+
+  <app-alert-message
+    type="error"
+    [message]="errorMessage()"
+    (dismissed)="errorMessage.set('')"
+  />
+
+  <app-alert-message
+    type="success"
+    [message]="successMessage()"
+    (dismissed)="successMessage.set('')"
+  />
+
+  @if (showForm()) {
+    <div class="card form-card">
+      <h3>{{ editingAppId() === null ? 'Create Application' : 'Edit Application' }}</h3>
+
+      <form class="app-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="form-grid">
+          <div class="field">
+            <label for="app-id">App ID</label>
+            <input
+              id="app-id"
+              type="text"
+              formControlName="app_id"
+              placeholder="billing-portal"
+            />
+            @if (form.controls.app_id.touched && form.controls.app_id.invalid) {
+              <span class="field-error">App ID is required.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="app-name">Name</label>
+            <input
+              id="app-name"
+              type="text"
+              formControlName="name"
+              placeholder="Billing Portal"
+            />
+            @if (form.controls.name.touched && form.controls.name.invalid) {
+              <span class="field-error">Name is required.</span>
+            }
+          </div>
+        </div>
+
+        <label class="checkbox-field">
+          <input type="checkbox" formControlName="is_active" />
+          <span>Active application</span>
+        </label>
+
+        <div class="form-actions">
+          <button type="button" class="btn" (click)="cancelForm()" [disabled]="saving()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Saving...' : 'Save Application' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <div class="card table-card">
+    @if (loading()) {
+      <div class="empty-state">Loading applications...</div>
+    } @else if (applications().length === 0) {
+      <div class="empty-state">No applications found.</div>
+    } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>App ID</th>
+            <th>Name</th>
+            <th>Status</th>
+            <th>Default</th>
+            @if (authService.isAdmin()) {
+              <th class="actions-col">Actions</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (app of applications(); track app.id) {
+            <tr>
+              <td><code>{{ app.app_id }}</code></td>
+              <td>{{ app.name }}</td>
+              <td>
+                <span class="badge" [class.badge-active]="app.is_active">
+                  {{ app.is_active ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td>
+                @if (app.is_default) {
+                  <span class="badge badge-default">Default</span>
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </td>
+              @if (authService.isAdmin()) {
+                <td class="actions-col">
+                  @if (!app.is_default) {
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      [disabled]="!app.is_active || settingDefaultId() !== null"
+                      (click)="onSetDefault(app)"
+                    >
+                      {{ settingDefaultId() === app.app_id ? 'Updating...' : 'Set Default' }}
+                    </button>
+                  }
+                  <button type="button" class="btn btn-sm" (click)="openEditForm(app)">
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-danger"
+                    [disabled]="app.is_default"
+                    (click)="onDelete(app)"
+                  >
+                    Delete
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>

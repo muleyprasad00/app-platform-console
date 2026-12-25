@@ -1,0 +1,20 @@
+@if (message()) {
+  <div
+    class="alert"
+    [class.alert-error]="type() === 'error'"
+    [class.alert-success]="type() === 'success'"
+    [attr.role]="type() === 'error' ? 'alert' : 'status'"
+  >
+    <span class="alert-text">{{ message() }}</span>
+    @if (dismissible()) {
+      <button
+        type="button"
+        class="dismiss-btn"
+        aria-label="Dismiss message"
+        (click)="onDismiss()"
+      >
+        &times;
+      </button>
+    }
+  </div>
+}
