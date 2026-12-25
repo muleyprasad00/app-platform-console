@@ -29,21 +29,22 @@ export const routes: Routes = [
       {
         path: 'users',
         component: Users,
-        canActivate: [screenGuard('users'), adminGuard],
+        canActivate: [adminGuard, screenGuard('users')],
       },
       {
         path: 'applications',
         component: Applications,
-        canActivate: [screenGuard('applications')],
+        canActivate: [adminGuard, screenGuard('applications')],
       },
       {
         path: 'configuration',
         component: Configuration,
-        canActivate: [screenGuard('appConfiguration')],
+        canActivate: [adminGuard, screenGuard('appConfiguration')],
       },
       {
         path: 'github',
         component: GitHub,
+        canActivate: [adminGuard, screenGuard('github')],
       },
       {
         path: '',

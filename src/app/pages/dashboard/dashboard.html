@@ -1,3 +1,4 @@
+@if (authService.isAdmin()) {
 <section class="dashboard">
   <div class="page-header">
     <div>
@@ -121,3 +122,58 @@
     </div>
   </div>
 </section>
+} @else {
+<section class="home-page">
+  <div class="page-header">
+    <div>
+      <h2>Welcome, {{ authService.currentUser()?.name ?? 'User' }}</h2>
+      <p class="subtitle">Your assigned applications are ready to open.</p>
+    </div>
+    <button type="button" class="refresh-btn" (click)="loadOverview()" [disabled]="loading()">
+      {{ loading() ? 'Refreshing...' : 'Refresh' }}
+    </button>
+  </div>
+
+  <app-alert-message
+    type="error"
+    [message]="errorMessage()"
+    (dismissed)="errorMessage.set('')"
+  />
+
+  @if (loading()) {
+    <div class="empty-state">Loading your assigned applications...</div>
+  } @else if (applications().length === 0) {
+    <div class="empty-state">No assigned applications are available for your account.</div>
+  } @else {
+    <div class="home-grid">
+      @for (app of applications(); track app.id) {
+        <article class="application-card">
+          <div>
+            <h3>{{ app.name }}</h3>
+            <code>{{ app.app_id }}</code>
+          </div>
+          @if (launchUrl(app); as url) {
+            <a
+              class="navigate-btn"
+              [href]="url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Navigate
+            </a>
+          } @else {
+            <button
+              type="button"
+              class="navigate-btn"
+              disabled
+              title="Ask an administrator to configure a valid launch URL."
+            >
+              Navigate
+            </button>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>
+}

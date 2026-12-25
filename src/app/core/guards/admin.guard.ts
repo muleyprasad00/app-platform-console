@@ -10,13 +10,11 @@ export const adminGuard: CanActivateFn = () => {
 
   const user = authService.currentUser();
   if (user) {
-    return user.role === 'admin' ? true : router.createUrlTree(['/dashboard']);
+    return user.role === 'admin';
   }
 
   return authService.loadCurrentUser().pipe(
-    map((loaded) =>
-      loaded.role === 'admin' ? true : router.createUrlTree(['/dashboard']),
-    ),
+    map((loaded) => loaded.role === 'admin'),
     catchError(() => of(router.createUrlTree(['/login']))),
   );
 };

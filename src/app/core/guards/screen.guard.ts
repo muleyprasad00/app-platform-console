@@ -13,11 +13,11 @@ interface FallbackRoute {
 }
 
 const FALLBACK_ROUTES: FallbackRoute[] = [
-  { route: '/dashboard', screen: 'dashboard' },
-  { route: '/applications', screen: 'applications' },
-  { route: '/configuration', screen: 'appConfiguration' },
+  { route: '/dashboard', screen: 'dashboard', adminOnly: true },
+  { route: '/applications', screen: 'applications', adminOnly: true },
+  { route: '/configuration', screen: 'appConfiguration', adminOnly: true },
   { route: '/users', screen: 'users', adminOnly: true },
-  { route: '/github' },
+  { route: '/github', screen: 'github', adminOnly: true },
 ];
 
 /**
@@ -32,6 +32,10 @@ export function screenGuard(screen: AppScreenKey): CanActivateFn {
 
     return appConfigService.loadConfig().pipe(
       map(() => {
+        if (screen === 'dashboard' && !authService.isAdmin()) {
+          return true;
+        }
+
         if (appConfigService.isScreenEnabled(screen)) {
           return true;
         }

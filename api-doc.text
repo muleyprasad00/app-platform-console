@@ -33,10 +33,13 @@ Authorization: Bearer <access_token>
 {
   "app_id": "sales",
   "name": "Sales",
+  "launch_url": "https://sales.example.com",
   "is_active": true,
   "is_default": false
 }
 ```
+
+`launch_url` is optional and, when provided, must be an HTTP or HTTPS URL. Accessible applications returned by `GET /applications` include this value for users to launch from their home screen.
 
 **Configuration rules:**
 - Configuration must be a valid JSON object.

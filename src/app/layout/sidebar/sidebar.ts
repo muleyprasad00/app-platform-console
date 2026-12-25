@@ -28,20 +28,29 @@ export class Sidebar {
   protected readonly appName = computed(() => this.appConfigService.config().appName);
 
   private readonly allNavItems: NavItem[] = [
-    { label: 'Dashboard', route: '/dashboard', screen: 'dashboard' },
+    { label: 'Dashboard', route: '/dashboard', screen: 'dashboard', adminOnly: true },
     { label: 'Users', route: '/users', screen: 'users', adminOnly: true },
-    { label: 'Applications', route: '/applications', screen: 'applications' },
-    { label: 'Configuration', route: '/configuration', screen: 'appConfiguration' },
-    { label: 'GitHub', route: '/github', screen: 'github' },
+    { label: 'Applications', route: '/applications', screen: 'applications', adminOnly: true },
+    { label: 'Configuration', route: '/configuration', screen: 'appConfiguration', adminOnly: true },
+    { label: 'GitHub', route: '/github', screen: 'github', adminOnly: true },
   ];
 
-  protected readonly navItems = computed(() =>
-    this.allNavItems.filter(
-      (item) =>
-        (!item.adminOnly || this.authService.isAdmin()) &&
-        (!item.screen || this.appConfigService.isScreenEnabled(item.screen)),
-    ),
-  );
+  protected readonly navItems = computed(() => {
+    const isAdmin = this.authService.isAdmin();
+
+    return this.allNavItems
+      .filter((item) => {
+        const screenEnabled =
+          !item.screen ||
+          (item.screen === 'dashboard' && !isAdmin) ||
+          this.appConfigService.isScreenEnabled(item.screen);
+
+        return (!item.adminOnly || isAdmin) && screenEnabled;
+      })
+      .map((item) =>
+        item.route === '/dashboard' && !isAdmin ? { ...item, label: 'Home' } : item,
+      );
+  });
 
   onNavigate(): void {
     this.closeSidebar.emit();

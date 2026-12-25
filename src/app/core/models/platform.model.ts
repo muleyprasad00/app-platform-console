@@ -2,6 +2,7 @@ export interface ApplicationItem {
   id: number;
   app_id: string;
   name: string;
+  launch_url?: string | null;
   is_active: boolean;
   is_default: boolean;
 }
@@ -9,6 +10,7 @@ export interface ApplicationItem {
 export interface ApplicationCreatePayload {
   app_id: string;
   name: string;
+  launch_url?: string | null;
   is_active: boolean;
   is_default?: boolean;
 }
@@ -16,6 +18,7 @@ export interface ApplicationCreatePayload {
 export interface ApplicationUpdatePayload {
   app_id?: string;
   name?: string;
+  launch_url?: string | null;
   is_active?: boolean;
   is_default?: boolean;
 }

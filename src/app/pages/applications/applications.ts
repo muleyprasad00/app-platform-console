@@ -30,6 +30,7 @@ export class Applications implements OnInit {
   protected readonly form = this.fb.nonNullable.group({
     app_id: ['', [Validators.required]],
     name: ['', [Validators.required]],
+    launch_url: ['', []],
     is_active: [true],
   });
 
@@ -60,6 +61,7 @@ export class Applications implements OnInit {
     this.form.reset({
       app_id: '',
       name: '',
+      launch_url: '',
       is_active: true,
     });
     this.showForm.set(true);
@@ -72,6 +74,7 @@ export class Applications implements OnInit {
     this.form.reset({
       app_id: app.app_id,
       name: app.name,
+      launch_url: app.launch_url ?? '',
       is_active: app.is_active,
     });
     this.showForm.set(true);
@@ -99,9 +102,9 @@ export class Applications implements OnInit {
     const payload = {
       app_id: raw.app_id.trim(),
       name: raw.name.trim(),
+      launch_url: raw.launch_url.trim() || null,
       is_active: raw.is_active,
     };
-
     const request$ =
       editAppId === null
         ? this.appService.createApplication(payload)

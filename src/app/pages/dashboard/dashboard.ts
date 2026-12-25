@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 
 import { ApplicationItem } from '../../core/models/platform.model';
 import { ApplicationService } from '../../core/services/application.service';
@@ -32,6 +32,20 @@ export class Dashboard implements OnInit {
   protected readonly usersCount = signal<number | null>(null);
   protected readonly defaultAppName = signal<string>('None');
   protected readonly errorMessage = signal('');
+
+  protected launchUrl(app: ApplicationItem): string | null {
+    const value = app.launch_url?.trim();
+    if (!value) {
+      return null;
+    }
+
+    try {
+      const url = new URL(value);
+      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
 
   ngOnInit(): void {
     this.loadOverview();
@@ -77,56 +91,71 @@ export class Dashboard implements OnInit {
       ? of(this.authService.currentUser())
       : this.authService.loadCurrentUser().pipe(catchError(() => of(null)));
 
-    currentUser$
-      .pipe(
-        switchMap((user) =>
-          forkJoin({
-            health: this.healthService
-              .getApiHealth()
-              .pipe(
-                catchError((err: unknown) =>
-                  of({ error: extractApiError(err, 'API health check failed.') }),
-                ),
-              ),
-            db: this.healthService
-              .getDatabaseHealth()
-              .pipe(
-                catchError((err: unknown) =>
-                  of({ error: extractApiError(err, 'Database health check failed.') }),
-                ),
-              ),
-            applications: this.appService
-              .getApplications()
-              .pipe(catchError(() => of(null))),
-            users:
-              user?.role === 'admin'
-                ? this.userService.getUsers().pipe(catchError(() => of(null)))
-                : of(null),
-          }),
-        ),
-      )
-      .subscribe({
-        next: ({ health, db, applications, users }) => {
-          this.applyHealthResult(health, db);
+    currentUser$.subscribe({
+      next: (user) => {
+        if (user?.role !== 'admin') {
+          this.appService.getApplications().subscribe({
+            next: (applications) => {
+              this.applications.set(applications);
+              this.loading.set(false);
+            },
+            error: (err: unknown) => {
+              this.errorMessage.set(
+                extractApiError(err, 'Could not load your assigned applications.'),
+              );
+              this.loading.set(false);
+            },
+          });
+          return;
+        }
 
-          if (applications) {
-            this.applications.set(applications);
-            const defaultApp = applications.find((app) => app.is_default);
-            this.defaultAppName.set(defaultApp ? defaultApp.name : 'None');
-          } else {
-            this.applications.set([]);
-            this.defaultAppName.set('—');
-            this.errorMessage.set('Could not load applications from the backend API.');
-          }
+        forkJoin({
+          health: this.healthService
+            .getApiHealth()
+            .pipe(
+              catchError((err: unknown) =>
+                of({ error: extractApiError(err, 'API health check failed.') }),
+              ),
+            ),
+          db: this.healthService
+            .getDatabaseHealth()
+            .pipe(
+              catchError((err: unknown) =>
+                of({ error: extractApiError(err, 'Database health check failed.') }),
+              ),
+            ),
+          applications: this.appService
+            .getApplications()
+            .pipe(catchError(() => of(null))),
+          users: this.userService.getUsers().pipe(catchError(() => of(null))),
+        }).subscribe({
+          next: ({ health, db, applications, users }) => {
+            this.applyHealthResult(health, db);
 
-          this.usersCount.set(users ? users.length : null);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.errorMessage.set('Failed to load dashboard data.');
-          this.loading.set(false);
-        },
-      });
+            if (applications) {
+              this.applications.set(applications);
+              const defaultApp = applications.find((app) => app.is_default);
+              this.defaultAppName.set(defaultApp ? defaultApp.name : 'None');
+            } else {
+              this.applications.set([]);
+              this.defaultAppName.set('—');
+              this.errorMessage.set('Could not load applications from the backend API.');
+            }
+
+            this.usersCount.set(users ? users.length : null);
+            this.loading.set(false);
+          },
+          error: () => {
+            this.errorMessage.set('Failed to load dashboard data.');
+            this.loading.set(false);
+          },
+        });
+      },
+      error: () => {
+        this.errorMessage.set('Failed to load dashboard data.');
+        this.loading.set(false);
+      },
+    });
   }
 
   private applyHealthResult(
