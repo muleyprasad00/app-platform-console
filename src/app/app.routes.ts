@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { adminGuard } from './core/guards/admin.guard';
 import { authGuard } from './core/guards/auth.guard';
+import { screenGuard } from './core/guards/screen.guard';
 import { AdminLayout } from './layout/admin-layout/admin-layout';
 import { Applications } from './pages/applications/applications';
 import { Configuration } from './pages/configuration/configuration';
@@ -23,19 +24,22 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         component: Dashboard,
+        canActivate: [screenGuard('dashboard')],
       },
       {
         path: 'users',
         component: Users,
-        canActivate: [adminGuard],
+        canActivate: [screenGuard('users'), adminGuard],
       },
       {
         path: 'applications',
         component: Applications,
+        canActivate: [screenGuard('applications')],
       },
       {
         path: 'configuration',
         component: Configuration,
+        canActivate: [screenGuard('appConfiguration')],
       },
       {
         path: 'github',

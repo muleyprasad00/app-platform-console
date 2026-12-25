@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
+import { AppConfigService } from '../../core/services/app-config.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Header } from '../header/header';
 import { Sidebar } from '../sidebar/sidebar';
@@ -13,6 +14,7 @@ import { Sidebar } from '../sidebar/sidebar';
 })
 export class AdminLayout implements OnInit {
   protected readonly authService = inject(AuthService);
+  protected readonly appConfigService = inject(AppConfigService);
   protected readonly sidebarOpen = signal(false);
 
   ngOnInit(): void {
@@ -32,6 +34,7 @@ export class AdminLayout implements OnInit {
   }
 
   protected onLogout(): void {
+    this.appConfigService.resetConfig();
     this.authService.logout();
   }
 }

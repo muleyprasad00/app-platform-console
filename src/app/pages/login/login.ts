@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { switchMap } from 'rxjs';
 
+import { AppConfigService } from '../../core/services/app-config.service';
 import { AuthService } from '../../core/services/auth.service';
 import { extractApiError } from '../../core/utils/api-error.util';
 import { AlertMessage } from '../../shared/alert-message/alert-message';
@@ -16,6 +17,7 @@ import { AlertMessage } from '../../shared/alert-message/alert-message';
 export class Login {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly appConfigService = inject(AppConfigService);
   private readonly router = inject(Router);
 
   protected readonly loading = signal(false);
@@ -37,7 +39,10 @@ export class Login {
 
     this.authService
       .login(this.form.getRawValue())
-      .pipe(switchMap(() => this.authService.loadCurrentUser()))
+      .pipe(
+        switchMap(() => this.authService.loadCurrentUser()),
+        switchMap(() => this.appConfigService.loadConfig(true)),
+      )
       .subscribe({
         next: () => {
           this.loading.set(false);

@@ -182,8 +182,8 @@
         <label for="browse-branch">Branch</label>
         <select
           id="browse-branch"
-          [value]="selectedBranch()"
-          (change)="onSelectBranch($any($event.target).value)"
+          [ngModel]="selectedBranch()"
+          (ngModelChange)="onSelectBranch($event)"
           [disabled]="branches().length === 0"
         >
           @for (branch of branches(); track branch.name) {

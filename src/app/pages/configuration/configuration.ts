@@ -28,7 +28,6 @@ export class Configuration implements OnInit {
   protected readonly selectedFile = signal('');
   protected readonly configText = signal('{}');
   protected readonly fileSha = signal<string | null>(null);
-  protected readonly commitMessage = signal('');
 
   protected readonly loadingApps = signal(false);
   protected readonly loadingBranches = signal(false);
@@ -185,9 +184,7 @@ export class Configuration implements OnInit {
 
   protected saveConfig(): void {
     const appId = this.selectedAppId();
-    const branch = this.selectedBranch();
-    const filename = this.selectedFile();
-    if (!appId || !branch || !filename || this.saving()) {
+    if (!appId || this.saving()) {
       return;
     }
 
@@ -196,31 +193,24 @@ export class Configuration implements OnInit {
       return;
     }
 
-    const message = this.commitMessage().trim() || `Update ${filename} for ${appId}`;
-
     this.saving.set(true);
     this.errorMessage.set('');
     this.successMessage.set('');
 
-    this.githubService
-      .saveConfigFile(appId, filename, { branch, content: parsed, message })
-      .subscribe({
-        next: (res) => {
-          this.configText.set(JSON.stringify(parsed, null, 2));
-          this.commitMessage.set('');
-          this.saving.set(false);
-          const shaNote = res.commit_sha ? ` (${res.commit_sha.slice(0, 7)})` : '';
-          this.successMessage.set(
-            `Configuration ${res.operation} on branch "${res.branch}"${shaNote}.`,
-          );
-        },
-        error: (err: unknown) => {
-          this.saving.set(false);
-          this.errorMessage.set(
-            extractApiError(err, `Failed to save configuration to branch "${branch}".`),
-          );
-        },
-      });
+    this.appService.updateConfig(appId, parsed).subscribe({
+      next: (res) => {
+        this.configText.set(JSON.stringify(res.config ?? parsed, null, 2));
+        this.saving.set(false);
+        const versionNote = res.version !== undefined ? ` (version ${res.version})` : '';
+        this.successMessage.set(`Configuration saved for "${appId}"${versionNote}.`);
+      },
+      error: (err: unknown) => {
+        this.saving.set(false);
+        this.errorMessage.set(
+          extractApiError(err, `Failed to save configuration for "${appId}".`),
+        );
+      },
+    });
   }
 
   private loadFileContent(appId: string, filename: string, branch: string): void {

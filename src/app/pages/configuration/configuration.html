@@ -117,18 +117,6 @@
       </div>
 
       <div class="save-bar">
-        <div class="commit-input">
-          <label for="config-commit-message">Commit message</label>
-          <input
-            id="config-commit-message"
-            type="text"
-            [placeholder]="'Update ' + selectedFile() + ' for ' + selectedAppId()"
-            [ngModel]="commitMessage()"
-            (ngModelChange)="commitMessage.set($event)"
-            [disabled]="saving()"
-          />
-        </div>
-
         <div class="editor-actions">
           <button
             type="button"
@@ -142,7 +130,7 @@
             type="button"
             class="btn btn-primary"
             (click)="saveConfig()"
-            [disabled]="saving() || !!validationError() || !selectedAppId() || !selectedBranch() || !selectedFile()"
+            [disabled]="saving() || !!validationError() || !selectedAppId()"
           >
             {{ saving() ? 'Saving...' : 'Save Configuration' }}
           </button>
