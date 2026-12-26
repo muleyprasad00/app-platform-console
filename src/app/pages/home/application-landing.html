@@ -8,7 +8,6 @@
       <button type="button" class="btn" (click)="loadApplications()" [disabled]="loading()">
         {{ loading() ? 'Refreshing...' : 'Refresh' }}
       </button>
-      <button type="button" class="btn" (click)="authService.logout()">Logout</button>
     </div>
   </header>
 
@@ -28,6 +27,9 @@
             }
             <h2>{{ applicationName(app) }}</h2>
             <code>{{ app.app_id }}</code>
+            @if (applicationIsDefault(app)) {
+              <span class="badge badge-default">Default application</span>
+            }
             @if (applicationMetadata()[app.app_id]?.description; as description) {
               <p class="application-description">{{ description }}</p>
             }

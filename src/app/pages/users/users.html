@@ -105,22 +105,38 @@
       } @else {
         <div class="assignments-list">
           @for (app of availableApps(); track app.id) {
-            <label class="assignment-item">
-              <input
-                type="checkbox"
-                [checked]="assignedAppIds().has(app.id)"
-                (change)="toggleAppAssignment(app.id, $any($event.target).checked)"
-              />
-              <span class="assignment-info">
-                <strong>{{ app.name }}</strong>
-                <span class="assignment-meta">{{ app.app_id }}</span>
-              </span>
-              @if (app.is_default) {
-                <span class="badge badge-admin">Default</span>
-              }
-            </label>
+            <div class="assignment-item">
+              <label class="assignment-app">
+                <input
+                  type="checkbox"
+                  [checked]="assignedAppIds().has(app.id)"
+                  (change)="toggleAppAssignment(app.id, $any($event.target).checked)"
+                />
+                <span class="assignment-info">
+                  <strong>{{ app.name }}</strong>
+                  <span class="assignment-meta">{{ app.app_id }}</span>
+                </span>
+              </label>
+              <label class="default-app-choice">
+                <input
+                  type="radio"
+                  [name]="'default-application-' + user.id"
+                  [checked]="
+                    app.is_default
+                      ? defaultApplicationId() === '' || defaultApplicationId() === app.id.toString()
+                      : defaultApplicationId() === app.id.toString()
+                  "
+                  [attr.aria-label]="'Set ' + app.name + ' as the default application'"
+                  (change)="selectDefaultApplication(app)"
+                />
+                <span>Set default</span>
+              </label>
+            </div>
           }
         </div>
+        <span class="assignment-meta">
+          Select a radio button to choose the default application. The platform default is used unless another app is selected.
+        </span>
       }
 
       <div class="form-actions">
@@ -177,7 +193,7 @@
               </td>
               <td class="actions-col">
                 <button type="button" class="btn btn-sm" (click)="openAssignments(user)">
-                  Apps
+                  Apps &amp; Default
                 </button>
                 <button type="button" class="btn btn-sm" (click)="openEditForm(user)">
                   Edit

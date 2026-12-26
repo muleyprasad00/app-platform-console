@@ -21,7 +21,6 @@ export class Applications implements OnInit {
   protected readonly applications = signal<ApplicationItem[]>([]);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly settingDefaultId = signal<string | null>(null);
   protected readonly showForm = signal(false);
   protected readonly editingAppId = signal<string | null>(null);
   protected readonly errorMessage = signal('');
@@ -125,30 +124,6 @@ export class Applications implements OnInit {
       error: (err: unknown) => {
         this.saving.set(false);
         this.errorMessage.set(this.extractError(err, 'Failed to save application.'));
-      },
-    });
-  }
-
-  protected onSetDefault(app: ApplicationItem): void {
-    if (app.is_default || !app.is_active || this.settingDefaultId()) {
-      return;
-    }
-
-    this.settingDefaultId.set(app.app_id);
-    this.errorMessage.set('');
-    this.successMessage.set('');
-
-    this.appService.updateApplication(app.app_id, { is_default: true }).subscribe({
-      next: () => {
-        this.settingDefaultId.set(null);
-        this.successMessage.set(`"${app.name}" is now the default application.`);
-        this.loadApplications();
-      },
-      error: (err: unknown) => {
-        this.settingDefaultId.set(null);
-        this.errorMessage.set(
-          this.extractError(err, 'Failed to set default application.'),
-        );
       },
     });
   }

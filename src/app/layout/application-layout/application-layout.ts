@@ -37,7 +37,7 @@ export class ApplicationLayout implements OnInit {
   protected readonly layoutType = computed(
     () => this.configuration()?.layout.type ?? 'sidebar',
   );
-  protected readonly basePath = computed(() => `apps/${this.appId()}`);
+  protected readonly   basePath = computed(() => `apps/${this.appId()}`);
 
   ngOnInit(): void {
     this.route.paramMap

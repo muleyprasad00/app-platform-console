@@ -79,7 +79,6 @@
           <th>App ID</th>
           <th>Name</th>
           <th>Status</th>
-          <th>Default</th>
           @if (authService.isAdmin()) {
           <th class="actions-col">Actions</th>
           }
@@ -95,21 +94,8 @@
               {{ app.is_active ? 'Active' : 'Inactive' }}
             </span>
           </td>
-          <td>
-            @if (app.is_default) {
-            <span class="badge badge-default">Default</span>
-            } @else {
-            <span class="muted">—</span>
-            }
-          </td>
           @if (authService.isAdmin()) {
           <td class="actions-col">
-            @if (!app.is_default) {
-            <button type="button" class="btn btn-sm" [disabled]="!app.is_active || settingDefaultId() !== null"
-              (click)="onSetDefault(app)">
-              {{ settingDefaultId() === app.app_id ? 'Updating...' : 'Set Default' }}
-            </button>
-            }
             <button type="button" class="btn btn-sm" (click)="openEditForm(app)">
               Edit
             </button>

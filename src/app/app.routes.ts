@@ -21,8 +21,9 @@ export const routes: Routes = [
   },
   {
     path: 'home',
-    component: ApplicationLanding,
+    component: AdminLayout,
     canActivate: [authGuard],
+    children: [{ path: '', component: ApplicationLanding }],
   },
   {
     path: '',

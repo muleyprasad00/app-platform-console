@@ -3,10 +3,15 @@
   [class.collapsed]="!isOpen() && layoutType() === 'sidebar'"
   [class.topbar]="layoutType() === 'topbar'"
 >
-  <div class="brand">
+  <a
+    class="brand"
+    routerLink="/home"
+    [queryParams]="{ switchApps: 'true' }"
+    aria-label="Go to home to change application"
+  >
     <span class="brand-mark">AP</span>
     <span class="brand-name">{{ appName() }}</span>
-  </div>
+  </a>
 
   <nav class="nav" aria-label="Main navigation">
     <app-dynamic-navigation

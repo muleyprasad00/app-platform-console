@@ -30,6 +30,7 @@ export class Users implements OnInit {
   protected readonly assigningUser = signal<UserItem | null>(null);
   protected readonly availableApps = signal<ApplicationItem[]>([]);
   protected readonly assignedAppIds = signal<Set<number>>(new Set());
+  protected readonly defaultApplicationId = signal('');
   protected readonly loadingAssignments = signal(false);
   protected readonly savingAssignments = signal(false);
 
@@ -116,6 +117,18 @@ export class Users implements OnInit {
       next: ({ apps, assigned }) => {
         this.availableApps.set(apps);
         this.assignedAppIds.set(new Set(assigned.map((item) => item.id)));
+        const userDefaultId = user.default_application_id;
+        this.defaultApplicationId.set(
+          userDefaultId != null &&
+            apps.some(
+              (application) =>
+                application.id === userDefaultId &&
+                (application.is_default ||
+                  assigned.some((assignedApplication) => assignedApplication.id === userDefaultId)),
+            )
+            ? userDefaultId.toString()
+            : '',
+        );
         this.loadingAssignments.set(false);
       },
       error: (err: unknown) => {
@@ -140,6 +153,19 @@ export class Users implements OnInit {
       }
       return next;
     });
+    if (!checked && this.defaultApplicationId() === appId.toString()) {
+      this.defaultApplicationId.set('');
+    }
+  }
+
+  protected selectDefaultApplication(application: ApplicationItem): void {
+    if (application.is_default) {
+      this.defaultApplicationId.set('');
+      return;
+    }
+
+    this.assignedAppIds.update((current) => new Set(current).add(application.id));
+    this.defaultApplicationId.set(application.id.toString());
   }
 
   protected saveAssignments(): void {
@@ -153,10 +179,21 @@ export class Users implements OnInit {
     this.successMessage.set('');
 
     const applicationIds = Array.from(this.assignedAppIds());
-    this.userService.updateUser(user.id, { application_ids: applicationIds }).subscribe({
-      next: () => {
+    const defaultApplicationId = this.defaultApplicationId();
+    this.userService
+      .updateUser(user.id, {
+        application_ids: applicationIds,
+        default_application_id: defaultApplicationId
+          ? Number(defaultApplicationId)
+          : null,
+      })
+      .subscribe({
+      next: (updatedUser) => {
         this.savingAssignments.set(false);
         this.assigningUser.set(null);
+        this.users.update((current) =>
+          current.map((item) => (item.id === updatedUser.id ? updatedUser : item)),
+        );
         this.successMessage.set(`Updated applications for ${user.name}.`);
       },
       error: (err: unknown) => {
@@ -165,7 +202,7 @@ export class Users implements OnInit {
           this.extractError(err, 'Failed to save application assignments.'),
         );
       },
-    });
+      });
   }
 
   protected onSubmit(): void {

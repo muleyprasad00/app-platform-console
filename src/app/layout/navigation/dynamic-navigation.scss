@@ -55,8 +55,10 @@
 }
 
 .navigation-icon {
-  flex: 0 0 auto;
+  flex: 0 0 1.5rem;
   color: #cbd5e1;
-  font-size: 0.7rem;
+  font-size: 1.125rem;
+  line-height: 1;
+  text-align: center;
   text-transform: uppercase;
 }

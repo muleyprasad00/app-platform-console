@@ -1,11 +1,12 @@
 import { Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { NavigationItem } from '../../core/models/app-config.model';
 import { DynamicNavigation } from '../navigation/dynamic-navigation';
 
 @Component({
   selector: 'app-sidebar',
-  imports: [DynamicNavigation],
+  imports: [DynamicNavigation, RouterLink],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
 })

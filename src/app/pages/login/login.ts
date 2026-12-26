@@ -1,8 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { switchMap } from 'rxjs';
+import { catchError, map, of, switchMap } from 'rxjs';
 
+import { ApplicationService } from '../../core/services/application.service';
 import { AuthService } from '../../core/services/auth.service';
 import { extractApiError } from '../../core/utils/api-error.util';
 import { AlertMessage } from '../../shared/alert-message/alert-message';
@@ -16,6 +17,7 @@ import { AlertMessage } from '../../shared/alert-message/alert-message';
 export class Login {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly applicationService = inject(ApplicationService);
   private readonly router = inject(Router);
 
   protected readonly loading = signal(false);
@@ -39,11 +41,27 @@ export class Login {
       .login(this.form.getRawValue())
       .pipe(
         switchMap(() => this.authService.loadCurrentUser()),
+        switchMap((user) => {
+          if (user.default_application_id == null) {
+            return of(null);
+          }
+          return this.applicationService.getApplications().pipe(
+            map(
+              (applications) =>
+                applications.find(
+                  (application) => application.id === user.default_application_id,
+                )?.app_id ?? null,
+            ),
+            catchError(() => of(null)),
+          );
+        }),
       )
       .subscribe({
-        next: () => {
+        next: (defaultAppId) => {
           this.loading.set(false);
-          void this.router.navigate(['/']);
+          void this.router.navigate(
+            defaultAppId ? ['/apps', defaultAppId] : ['/'],
+          );
         },
         error: (err: unknown) => {
           this.loading.set(false);

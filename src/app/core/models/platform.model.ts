@@ -37,6 +37,7 @@ export interface UserItem {
   email: string;
   role: string;
   is_active: boolean;
+  default_application_id?: number | null;
 }
 
 export interface UserCreatePayload {
@@ -46,6 +47,7 @@ export interface UserCreatePayload {
   role: 'admin' | 'user';
   is_active: boolean;
   application_ids?: number[];
+  default_application_id?: number | null;
 }
 
 export interface UserUpdatePayload {
@@ -55,6 +57,7 @@ export interface UserUpdatePayload {
   role?: 'admin' | 'user';
   is_active?: boolean;
   application_ids?: number[];
+  default_application_id?: number | null;
 }
 
 export interface HealthResponse {

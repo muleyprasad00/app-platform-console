@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 
 import { ConfiguredApplicationMetadata } from '../../core/models/app-config.model';
@@ -19,7 +19,10 @@ import { AlertMessage } from '../../shared/alert-message/alert-message';
 export class ApplicationLanding implements OnInit {
   private readonly applicationService = inject(ApplicationService);
   private readonly appConfigService = inject(AppConfigService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly authService = inject(AuthService);
+  private shouldRedirectToDefault = true;
 
   protected readonly applications = signal<ApplicationItem[]>([]);
   protected readonly applicationMetadata = signal<
@@ -28,18 +31,39 @@ export class ApplicationLanding implements OnInit {
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal('');
   protected readonly visibleApplications = computed(() =>
-    this.applications().filter(
-      (application) =>
-        this.applicationMetadata()[application.app_id]?.showInLauncher !== false,
-    ),
+    this.applications()
+      .filter(
+        (application) =>
+          application.app_id !== 'platform' &&
+          this.applicationMetadata()[application.app_id]?.showInLauncher !== false,
+      )
+      .sort(
+        (left, right) =>
+          Number(this.applicationIsDefault(right)) -
+          Number(this.applicationIsDefault(left)),
+      ),
   );
 
   ngOnInit(): void {
+    this.route.queryParamMap.subscribe((params) => {
+      this.shouldRedirectToDefault = params.get('switchApps') !== 'true';
+    });
     this.loadApplications();
   }
 
   protected applicationName(application: ApplicationItem): string {
     return this.applicationMetadata()[application.app_id]?.name ?? application.name;
+  }
+
+  protected applicationIsDefault(application: ApplicationItem): boolean {
+    const userDefaultId = this.authService.currentUser()?.default_application_id;
+    if (
+      userDefaultId != null &&
+      this.applications().some((available) => available.id === userDefaultId)
+    ) {
+      return application.id === userDefaultId;
+    }
+    return application.is_default;
   }
 
   protected loadApplications(): void {
@@ -103,6 +127,20 @@ export class ApplicationLanding implements OnInit {
         this.errorMessage.set(failures.join(' '));
       }
       this.loading.set(false);
+
+      if (this.shouldRedirectToDefault) {
+        this.shouldRedirectToDefault = false;
+        const defaultApplicationId = this.authService.currentUser()?.default_application_id;
+        const defaultApplication = applications.find(
+          (application) =>
+            application.id === defaultApplicationId &&
+            application.app_id !== 'platform' &&
+            metadata[application.app_id]?.showInLauncher !== false,
+        );
+        if (defaultApplication) {
+          void this.router.navigate(['/apps', defaultApplication.app_id]);
+        }
+      }
     });
   }
 }

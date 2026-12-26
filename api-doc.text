@@ -20,7 +20,7 @@ Authorization: Bearer <access_token>
 | Method | Endpoint | Request Body | Description |
 |---|---|---|---|
 | GET | `/applications` | None | List accessible applications |
-| POST | `/applications` | Application object | Create application (Admin only) |
+| POST | `/applications` | Application object | Create application (Admin only); initializes its config-repository folder with `config.json` |
 | GET | `/applications/{app_id}` | None | Get application details |
 | GET | `/applications/{app_id}/config` | None | Read `ui-config.json` from the configured GitHub repository (application access required) |
 | PUT | `/applications/{app_id}/config` | `{"config": {...}}` | Create or update `ui-config.json` in the configured repository (Admin only) |
@@ -145,6 +145,7 @@ The applications table remains the source for application registration, active/d
 - Admin users can access all applications.
 - Every active user can access the default application.
 - Other applications require explicit assignment or admin access.
+- Admins select each user's default app from the Users tab; absent a per-user selection, the platform default is used.
 - Application cards start with the results of `GET /applications`; display metadata, navigation, and layout are read from each application's `ui-config.json` file in the UI configuration repository.
 - Admin navigation is read from the configured default application's file; the frontend does not define menu labels or routes.
 
