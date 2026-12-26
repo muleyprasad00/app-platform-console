@@ -42,12 +42,15 @@ describe('Configuration', () => {
           },
         ]),
       ),
+      updateApplicationConfig: vi.fn((_appId, config) =>
+        of({ application_id: 'platform', config, operation: 'updated' as const }),
+      ),
     };
     const githubService = {
       getBranches: vi.fn(() => of([{ name: 'main' }, { name: 'feature/ui' }])),
       getRepository: vi.fn(() => of({ default_branch: 'main' })),
       getConfigFiles: vi.fn(() =>
-        of(['ui-config.json', 'navigation.json']),
+        of(['config.json', 'navigation.json']),
       ),
       getConfigFile: vi.fn((application: string, filename: string, branch: string) =>
         of({
@@ -79,7 +82,7 @@ describe('Configuration', () => {
     const fixture = TestBed.createComponent(Configuration);
     fixture.detectChanges();
 
-    return { fixture, githubService, appConfigService };
+    return { fixture, githubService, applicationService, appConfigService };
   }
 
   function selectValue(
@@ -107,7 +110,7 @@ describe('Configuration', () => {
     );
     expect(githubService.getConfigFile).toHaveBeenLastCalledWith(
       'construction',
-      'ui-config.json',
+      'config.json',
       'feature/ui',
     );
   });
@@ -130,5 +133,20 @@ describe('Configuration', () => {
       }),
     );
     expect(appConfigService.cacheConfig).not.toHaveBeenCalled();
+  });
+
+  it('saves config.json through the application config endpoint', () => {
+    const { fixture, githubService, applicationService, appConfigService } = setup();
+
+    fixture.nativeElement
+      .querySelector('.btn-primary')
+      .dispatchEvent(new Event('click'));
+
+    expect(applicationService.updateApplicationConfig).toHaveBeenCalledWith(
+      'platform',
+      uiConfig,
+    );
+    expect(githubService.saveConfigFile).not.toHaveBeenCalled();
+    expect(appConfigService.cacheConfig).toHaveBeenCalledWith('platform', uiConfig);
   });
 });

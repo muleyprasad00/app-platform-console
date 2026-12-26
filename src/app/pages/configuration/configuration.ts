@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { Observable, forkJoin } from 'rxjs';
 
 import {
   ApplicationItem,
@@ -185,15 +185,22 @@ export class Configuration implements OnInit {
     this.successMessage.set('');
 
     const filename = this.selectedFile() || UI_CONFIG_FILENAME;
-    this.githubService
-      .saveConfigFile(appId, filename, {
-        branch,
-        content: parsed,
-        message: `Update ${filename} for ${appId} on ${branch}`,
-      })
+    const saveRequest: Observable<{
+      commit_sha?: string | null;
+      operation?: 'created' | 'updated';
+    }> =
+      filename === UI_CONFIG_FILENAME
+        ? this.applicationService.updateApplicationConfig(appId, parsed)
+        : this.githubService.saveConfigFile(appId, filename, {
+            branch,
+            content: parsed,
+            message: `Update ${filename} for ${appId} on ${branch}`,
+          });
+
+    saveRequest
       .subscribe({
         next: (response) => {
-          if (branch === this.defaultBranch()) {
+          if (filename === UI_CONFIG_FILENAME || branch === this.defaultBranch()) {
             this.appConfigService.cacheConfig(appId, parsed);
           }
           this.selectedFile.set(filename);
@@ -203,9 +210,9 @@ export class Configuration implements OnInit {
           this.fileExists.set(true);
           this.fileSha.set(response.commit_sha ?? null);
           this.saving.set(false);
-          this.successMessage.set(
-            `Configuration ${response.operation} in "${branch}".`,
-          );
+          this.successMessage.set(filename === UI_CONFIG_FILENAME
+            ? `Configuration saved for "${appId}".`
+            : `Configuration ${response.operation} in "${branch}".`);
         },
         error: (err: unknown) => {
           this.saving.set(false);

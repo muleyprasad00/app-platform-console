@@ -131,7 +131,7 @@ For more information on using the Angular CLI, including detailed command refere
 ## Configuration-driven navigation
 
 The console loads each application's UI configuration from its
-`{app_id}/ui-config.json` file in the configured UI configuration repository,
+`{app_id}/config.json` file in the configured UI configuration repository,
 through the existing `/api/configurations/...` API endpoints. The authenticated
 user's home page starts with `GET /applications`, which returns only
 applications accessible to that user; opening a card uses the application's
@@ -145,7 +145,7 @@ page visibility. Backend application-access checks and administrator-only API
 dependencies remain authoritative for data access and management operations.
 The backend contains no per-application UI definitions. Register applications
 and assignments in the existing platform database, and manage the corresponding
-`ui-config.json` files in the UI configuration repository.
+`config.json` files in the UI configuration repository.
 
 ### Configured AG Grid pages
 
@@ -153,7 +153,7 @@ The reusable AG Grid page renderer supports `pageType: "grid"` navigation
 entries. Each grid page supplies its own `id`, label, relative route, icon,
 `grid.dataSource`, `grid.columnDefs`, and `grid.options` in the application
 configuration. Add the Employees and Products navigation entries and their grid
-settings to the appropriate application's `ui-config.json` in the separate UI
+settings to the appropriate application's `config.json` in the separate UI
 configuration repository. This application repository provides the reusable
 grid renderer and local mock data only; it does not contain application UI config
 files and does not change any existing application's configuration.

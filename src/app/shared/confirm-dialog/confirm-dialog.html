@@ -1,0 +1,21 @@
+<div class="dialog-backdrop">
+  <section class="confirm-dialog" role="dialog" aria-modal="true" [attr.aria-label]="title()">
+    <h2>{{ title() }}</h2>
+    <p>{{ message() }}</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn" (click)="cancelled.emit()" [disabled]="busy()">
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="btn"
+        [class.btn-danger]="danger()"
+        [class.btn-primary]="!danger()"
+        (click)="confirmed.emit()"
+        [disabled]="busy()"
+      >
+        {{ busy() ? 'Working...' : confirmText() }}
+      </button>
+    </div>
+  </section>
+</div>

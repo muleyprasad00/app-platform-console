@@ -7,10 +7,11 @@ import { ApplicationService } from '../../core/services/application.service';
 import { UserService } from '../../core/services/user.service';
 import { extractApiError } from '../../core/utils/api-error.util';
 import { AlertMessage } from '../../shared/alert-message/alert-message';
+import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 
 @Component({
   selector: 'app-users',
-  imports: [ReactiveFormsModule, AlertMessage],
+  imports: [ReactiveFormsModule, AlertMessage, ConfirmDialog],
   templateUrl: './users.html',
   styleUrl: './users.scss',
 })
@@ -26,6 +27,8 @@ export class Users implements OnInit {
   protected readonly editingUserId = signal<number | null>(null);
   protected readonly errorMessage = signal('');
   protected readonly successMessage = signal('');
+  protected readonly pendingDelete = signal<UserItem | null>(null);
+  protected readonly deleting = signal(false);
 
   protected readonly assigningUser = signal<UserItem | null>(null);
   protected readonly availableApps = signal<ApplicationItem[]>([]);
@@ -253,15 +256,25 @@ export class Users implements OnInit {
   }
 
   protected onDelete(user: UserItem): void {
-    if (!window.confirm(`Delete user "${user.name}" (${user.email})?`)) {
-      return;
-    }
+    this.pendingDelete.set(user);
+  }
+
+  protected cancelDelete(): void {
+    if (!this.deleting()) this.pendingDelete.set(null);
+  }
+
+  protected confirmDelete(): void {
+    const user = this.pendingDelete();
+    if (!user || this.deleting()) return;
 
     this.errorMessage.set('');
     this.successMessage.set('');
+    this.deleting.set(true);
 
     this.userService.deleteUser(user.id).subscribe({
       next: () => {
+        this.deleting.set(false);
+        this.pendingDelete.set(null);
         if (this.assigningUser()?.id === user.id) {
           this.cancelAssignments();
         }
@@ -269,6 +282,7 @@ export class Users implements OnInit {
         this.loadUsers();
       },
       error: (err: unknown) => {
+        this.deleting.set(false);
         this.errorMessage.set(this.extractError(err, 'Failed to delete user.'));
       },
     });

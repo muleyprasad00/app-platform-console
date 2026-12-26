@@ -111,3 +111,15 @@
     }
   </div>
 </section>
+
+@if (pendingDelete(); as app) {
+  <app-confirm-dialog
+    title="Delete application?"
+    [message]="'Delete application &quot;' + app.name + '&quot; (' + app.app_id + ')? This action cannot be undone.'"
+    confirmText="Delete application"
+    [danger]="true"
+    [busy]="deleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  />
+}

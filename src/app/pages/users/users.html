@@ -213,3 +213,15 @@
     }
   </div>
 </section>
+
+@if (pendingDelete(); as user) {
+  <app-confirm-dialog
+    title="Delete user?"
+    [message]="'Delete user &quot;' + user.name + '&quot; (' + user.email + ')? This action cannot be undone.'"
+    confirmText="Delete user"
+    [danger]="true"
+    [busy]="deleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  />
+}

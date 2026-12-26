@@ -6,6 +6,9 @@
         <p class="subtitle">{{ page().description }}</p>
       }
     </div>
+    @if (page().pageType === 'grid') {
+      <button type="button" class="update-button" (click)="openStudio()">Update Configuration</button>
+    }
   </header>
 
   @if (dataSourceError()) {
@@ -22,5 +25,15 @@
     <div class="empty-state error-state" role="alert">
       Grid settings are missing from this page configuration.
     </div>
+  }
+
+  @if (studioOpen() && grid(); as settings) {
+    <app-grid-config-studio
+      [page]="page()"
+      [appId]="appId()"
+      [originalGrid]="settings"
+      (closed)="closeStudio()"
+      (applied)="applyGrid($event)"
+    />
   }
 </section>

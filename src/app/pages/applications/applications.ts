@@ -6,10 +6,11 @@ import { ApplicationService } from '../../core/services/application.service';
 import { AuthService } from '../../core/services/auth.service';
 import { extractApiError } from '../../core/utils/api-error.util';
 import { AlertMessage } from '../../shared/alert-message/alert-message';
+import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 
 @Component({
   selector: 'app-applications',
-  imports: [ReactiveFormsModule, AlertMessage],
+  imports: [ReactiveFormsModule, AlertMessage, ConfirmDialog],
   templateUrl: './applications.html',
   styleUrl: './applications.scss',
 })
@@ -25,6 +26,8 @@ export class Applications implements OnInit {
   protected readonly editingAppId = signal<string | null>(null);
   protected readonly errorMessage = signal('');
   protected readonly successMessage = signal('');
+  protected readonly pendingDelete = signal<ApplicationItem | null>(null);
+  protected readonly deleting = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
     app_id: ['', [Validators.required]],
@@ -133,19 +136,30 @@ export class Applications implements OnInit {
       return;
     }
 
-    if (!window.confirm(`Delete application "${app.name}" (${app.app_id})?`)) {
-      return;
-    }
+    this.pendingDelete.set(app);
+  }
+
+  protected cancelDelete(): void {
+    if (!this.deleting()) this.pendingDelete.set(null);
+  }
+
+  protected confirmDelete(): void {
+    const app = this.pendingDelete();
+    if (!app || app.is_default || this.deleting()) return;
 
     this.errorMessage.set('');
     this.successMessage.set('');
+    this.deleting.set(true);
 
     this.appService.deleteApplication(app.app_id).subscribe({
       next: () => {
+        this.deleting.set(false);
+        this.pendingDelete.set(null);
         this.successMessage.set('Application deleted successfully.');
         this.loadApplications();
       },
       error: (err: unknown) => {
+        this.deleting.set(false);
         this.errorMessage.set(this.extractError(err, 'Failed to delete application.'));
       },
     });

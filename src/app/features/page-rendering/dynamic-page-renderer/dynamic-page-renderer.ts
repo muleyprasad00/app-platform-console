@@ -52,7 +52,11 @@ export class DynamicPageRenderer implements OnInit {
   protected readonly pageComponent = signal<Type<unknown> | null>(null);
   protected readonly componentInputs = computed(() => {
     const page = this.selectedPage();
-    return page?.pageType === 'content' || page?.pageType === 'grid' ? { page } : {};
+    const appIdFromRoute = this.route.snapshot.paramMap.get('appId')
+      ?? this.appConfigService.defaultApplicationId();
+    return page?.pageType === 'content' || page?.pageType === 'grid'
+      ? { page, appId: appIdFromRoute }
+      : {};
   });
 
   ngOnInit(): void {

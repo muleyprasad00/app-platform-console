@@ -17,7 +17,7 @@ import {
 import { ApplicationItem } from '../models/platform.model';
 import { ApplicationService } from './application.service';
 
-export const UI_CONFIG_FILENAME = 'ui-config.json';
+export const UI_CONFIG_FILENAME = 'config.json';
 
 @Injectable({ providedIn: 'root' })
 export class AppConfigService {

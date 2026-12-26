@@ -1,0 +1,225 @@
+<section class="studio-shell">
+  <header class="studio-header">
+    <div>
+      <strong>{{ page().title ?? page().label }}</strong>
+      <span class="branch">Branch: {{ currentBranch() }}</span>
+    </div>
+    <div class="header-actions">
+      @if (dirty()) { <span class="unsaved">Unsaved changes</span> }
+      @if (successMessage()) { <span class="success">{{ successMessage() }}</span> }
+      <button type="button" class="btn" (click)="back()">Back</button>
+      <button type="button" class="btn" (click)="reset()" [disabled]="!dirty()">Reset</button>
+      <button type="button" class="btn btn-primary" (click)="openSaveDialog()" [disabled]="!dirty() || saving()">Save &amp; Apply</button>
+    </div>
+  </header>
+
+  <div class="studio-body">
+    <aside class="config-panel">
+      <details open>
+        <summary>Column Definitions</summary>
+        <div class="section-actions"><button type="button" class="btn small" (click)="openAddColumnModal()">Add column</button></div>
+        @for (column of working().columnDefs; track $index; let i = $index) {
+          <details class="column-card" (dragover)="$event.preventDefault()" (drop)="dropColumn($event, i)">
+            <summary>
+              <span class="column-title">{{ getColumnValue(column, 'headerName') || getColumnValue(column, 'field') || 'Untitled column' }}</span>
+              <span class="column-actions">
+                <button type="button" class="icon-btn drag-handle" draggable="true" title="Drag to reorder" aria-label="Drag to reorder column" (dragstart)="dragColumn($event, i)" (click)="$event.preventDefault(); $event.stopPropagation()">⠿</button>
+                <button type="button" class="icon-btn danger" title="Remove" aria-label="Remove column" (click)="$event.preventDefault(); $event.stopPropagation(); removeColumn(i)">×</button>
+              </span>
+            </summary>
+            <div class="column-fields">
+              <label>Field <input [ngModel]="getColumnValue(column, 'field')" (ngModelChange)="updateColumn(i, 'field', $event)" /></label>
+              <label>Header name <input [ngModel]="getColumnValue(column, 'headerName')" (ngModelChange)="updateColumn(i, 'headerName', $event)" /></label>
+              <div class="two-col">
+                <label>Width <input type="number" [ngModel]="getColumnValue(column, 'width')" (ngModelChange)="updateColumn(i, 'width', $event)" /></label>
+                <label>Min width <input type="number" [ngModel]="getColumnValue(column, 'minWidth')" (ngModelChange)="updateColumn(i, 'minWidth', $event)" /></label>
+                <label>Max width <input type="number" [ngModel]="getColumnValue(column, 'maxWidth')" (ngModelChange)="updateColumn(i, 'maxWidth', $event)" /></label>
+                <label>Flex <input type="number" [ngModel]="getColumnValue(column, 'flex')" (ngModelChange)="updateColumn(i, 'flex', $event)" /></label>
+              </div>
+              <label>Filter
+                <select [ngModel]="getColumnValue(column, 'filter')" (ngModelChange)="updateColumn(i, 'filter', $event)">
+                  <option [ngValue]="undefined">Default</option>
+                  <option value="agTextColumnFilter">Text</option>
+                  <option value="agNumberColumnFilter">Number</option>
+                  <option value="agDateColumnFilter">Date</option>
+                  <option value="agSetColumnFilter">Set</option>
+                </select>
+              </label>
+              <label>Pinned
+                <select [ngModel]="getColumnValue(column, 'pinned')" (ngModelChange)="updateColumn(i, 'pinned', $event)">
+                  <option [ngValue]="undefined">None</option><option value="left">Left</option><option value="right">Right</option>
+                </select>
+              </label>
+              <label class="checkbox"><input type="checkbox" [ngModel]="getColumnValue(column, 'hide')" (ngModelChange)="updateColumn(i, 'hide', $event)" /> Hide</label>
+              <label class="checkbox"><input type="checkbox" [ngModel]="getColumnValue(column, 'editable')" (ngModelChange)="updateColumn(i, 'editable', $event)" /> Editable</label>
+              <label class="checkbox"><input type="checkbox" [ngModel]="getColumnValue(column, 'sortable')" (ngModelChange)="updateColumn(i, 'sortable', $event)" /> Sortable</label>
+              <label class="checkbox"><input type="checkbox" [ngModel]="getColumnValue(column, 'resizable')" (ngModelChange)="updateColumn(i, 'resizable', $event)" /> Resizable</label>
+              <label class="checkbox"><input type="checkbox" [ngModel]="getColumnValue(column, 'rowGroup')" (ngModelChange)="updateColumn(i, 'rowGroup', $event)" /> Row group</label>
+              <label class="checkbox"><input type="checkbox" [ngModel]="getColumnValue(column, 'enableRowGroup')" (ngModelChange)="updateColumn(i, 'enableRowGroup', $event)" /> Enable row grouping</label>
+            </div>
+          </details>
+        }
+      </details>
+
+      <details>
+        <summary>Default Column Definitions</summary>
+        <label class="checkbox"><input type="checkbox" [ngModel]="getDefaultColDef('sortable')" (ngModelChange)="updateDefaultColDef('sortable', $event)" /> Sortable</label>
+        <label class="checkbox"><input type="checkbox" [ngModel]="getDefaultColDef('filter')" (ngModelChange)="updateDefaultColDef('filter', $event)" /> Filter</label>
+        <label class="checkbox"><input type="checkbox" [ngModel]="getDefaultColDef('resizable')" (ngModelChange)="updateDefaultColDef('resizable', $event)" /> Resizable</label>
+        <label class="checkbox"><input type="checkbox" [ngModel]="getDefaultColDef('editable')" (ngModelChange)="updateDefaultColDef('editable', $event)" /> Editable</label>
+        <label>Min width <input type="number" [ngModel]="getDefaultColDef('minWidth')" (ngModelChange)="updateDefaultColDef('minWidth', $event)" /></label>
+        <label>Width <input type="number" [ngModel]="getDefaultColDef('width')" (ngModelChange)="updateDefaultColDef('width', $event)" /></label>
+        <label>Flex <input type="number" [ngModel]="getDefaultColDef('flex')" (ngModelChange)="updateDefaultColDef('flex', $event)" /></label>
+        <label class="checkbox"><input type="checkbox" [ngModel]="getDefaultColDef('wrapText')" (ngModelChange)="updateDefaultColDef('wrapText', $event)" /> Wrap text</label>
+        <label class="checkbox"><input type="checkbox" [ngModel]="getDefaultColDef('autoHeight')" (ngModelChange)="updateDefaultColDef('autoHeight', $event)" /> Auto height</label>
+      </details>
+
+      <details>
+        <summary>Pagination &amp; Selection</summary>
+        <label class="checkbox"><input type="checkbox" [ngModel]="getOption('pagination')" (ngModelChange)="updateOption('pagination', $event)" /> Pagination</label>
+        <label>Page size <input type="number" [ngModel]="getOption('paginationPageSize')" (ngModelChange)="updateOption('paginationPageSize', $event)" /></label>
+        <label>Selection mode
+          <select [ngModel]="getRowSelection('mode')" (ngModelChange)="updateRowSelection('mode', $event)">
+            <option [ngValue]="undefined">Default</option><option value="singleRow">Single row</option><option value="multiRow">Multi row</option>
+          </select>
+        </label>
+        <label class="checkbox"><input type="checkbox" [ngModel]="getRowSelection('enableClickSelection')" (ngModelChange)="updateRowSelection('enableClickSelection', $event)" /> Enable click selection</label>
+      </details>
+
+      <details>
+        <summary>Grouping</summary>
+        <label>Row group panel
+          <select [ngModel]="getOption('rowGroupPanelShow')" (ngModelChange)="updateOption('rowGroupPanelShow', $event)">
+            <option [ngValue]="undefined">Never</option><option value="always">Always</option><option value="onlyWhenGrouping">Only when grouping</option>
+          </select>
+        </label>
+        <label>Group default expanded <input type="number" [ngModel]="getOption('groupDefaultExpanded')" (ngModelChange)="updateOption('groupDefaultExpanded', $event)" /></label>
+      </details>
+
+      <details>
+        <summary>Sidebar &amp; Other</summary>
+        <label class="checkbox"><input type="checkbox" [ngModel]="getOption('sideBar') !== false" (ngModelChange)="updateSidebar('enabled', $event)" /> Enable sidebar</label>
+        <label>Default tool panel
+          <select [ngModel]="getSidebarDefault()" (ngModelChange)="updateSidebar('defaultToolPanel', $event)">
+            <option value="columns">Columns</option><option value="filters">Filters</option>
+          </select>
+        </label>
+        <label class="checkbox"><input type="checkbox" [ngModel]="getOption('animateRows')" (ngModelChange)="updateOption('animateRows', $event)" /> Animate rows</label>
+      </details>
+    </aside>
+
+    <main class="preview-panel">
+      <div class="preview-label">Preview mode</div>
+      @if (rowData().length) {
+        <app-data-grid [columnDefs]="working().columnDefs" [rowData]="rowData()" [gridOptions]="working().options ?? {}" />
+      } @else {
+        <div class="empty-state">No mock data source is registered for "{{ working().dataSource }}".</div>
+      }
+    </main>
+  </div>
+
+  @if (showAddColumnModal()) {
+    <div class="dialog-backdrop">
+      <div class="save-dialog" role="dialog" aria-modal="true" aria-labelledby="add-column-title">
+        <h3 id="add-column-title">Add column</h3>
+        <label>Field
+          <input
+            autofocus
+            [ngModel]="newColumnField()"
+            (ngModelChange)="newColumnField.set($event)"
+            (keyup.enter)="addColumn()"
+            placeholder="e.g. department"
+          />
+        </label>
+        <label>Header name
+          <input
+            [ngModel]="newColumnHeader()"
+            (ngModelChange)="newColumnHeader.set($event)"
+            (keyup.enter)="addColumn()"
+            placeholder="Defaults to field"
+          />
+        </label>
+        <div class="dialog-actions">
+          <button type="button" class="btn" (click)="closeAddColumnModal()">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="addColumn()" [disabled]="!newColumnField().trim()">Add column</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showSaveDialog()) {
+    <div class="dialog-backdrop">
+      <div class="save-dialog" role="dialog" aria-modal="true" aria-label="Save grid configuration">
+        <h3>Save &amp; Apply</h3>
+        @if (!saveMode()) {
+          <p>Choose where to save this grid configuration.</p>
+          <div class="mode-choices">
+            <button type="button" class="mode-choice" (click)="selectSaveMode('existing')" [disabled]="loadingBranches() || saving()">
+              <strong>Use an existing branch</strong>
+              <span>Choose an existing non-main branch.</span>
+            </button>
+            <button type="button" class="mode-choice" (click)="selectSaveMode('new')" [disabled]="loadingBranches() || saving()">
+              <strong>Create a new branch</strong>
+              <span>Create a branch from a selected base branch.</span>
+            </button>
+          </div>
+        } @else {
+          <div class="selected-mode">
+            <strong>{{ saveMode() === 'existing' ? 'Use an existing branch' : 'Create a new branch' }}</strong>
+            <button type="button" class="btn link" (click)="selectSaveMode(null)" [disabled]="saving()">Change</button>
+          </div>
+        }
+
+        @if (saveMode() === 'existing') {
+          @if (eligibleBranches().length) {
+          <label>Branch to load configuration from
+            <select [ngModel]="targetBranch()" (ngModelChange)="targetBranch.set($event)" [disabled]="loadingBranches() || saving()">
+              @for (branch of eligibleBranches(); track branch.name) { <option [value]="branch.name">{{ branch.name }}</option> }
+            </select>
+          </label>
+          } @else {
+            <p>No non-main branches are available. Choose “Create a new branch”.</p>
+          }
+        }
+
+        @if (saveMode() === 'new') {
+          @if (newBranchCreated()) {
+            <p class="branch-created">Configuration will be loaded from branch <strong>{{ targetBranch() }}</strong>.</p>
+          } @else {
+            <div class="new-branch">
+              <label>Branch name <input [ngModel]="newBranchName()" (ngModelChange)="newBranchName.set($event)" [disabled]="saving()" /></label>
+              <label>Base branch
+                <select [ngModel]="baseBranch()" (ngModelChange)="baseBranch.set($event)" [disabled]="saving() || loadingBranches()">
+                  @for (branch of branches(); track branch.name) { <option [value]="branch.name">{{ branch.name }}</option> }
+                </select>
+              </label>
+              <button type="button" class="btn btn-primary" (click)="createBranch()" [disabled]="saving() || loadingBranches() || !branches().length">Create branch</button>
+            </div>
+          }
+        }
+
+        @if (errorMessage()) { <div class="dialog-error" role="alert">{{ errorMessage() }}</div> }
+        <div class="dialog-actions">
+          <button type="button" class="btn" (click)="closeSaveDialog()" [disabled]="saving()">Cancel</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="save()"
+            [disabled]="!dirty() || saving() || loadingBranches() || !canCommit()"
+          >{{ saving() ? 'Saving...' : 'Commit & Apply' }}</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (confirmDiscard()) {
+    <app-confirm-dialog
+      title="Discard unsaved changes?"
+      message="Your grid configuration changes have not been saved. Do you want to discard them and go back?"
+      confirmText="Discard changes"
+      [danger]="true"
+      (confirmed)="discardChanges()"
+      (cancelled)="confirmDiscard.set(false)"
+    />
+  }
+</section>

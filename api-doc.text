@@ -22,8 +22,8 @@ Authorization: Bearer <access_token>
 | GET | `/applications` | None | List accessible applications |
 | POST | `/applications` | Application object | Create application (Admin only); initializes its config-repository folder with `config.json` |
 | GET | `/applications/{app_id}` | None | Get application details |
-| GET | `/applications/{app_id}/config` | None | Read `ui-config.json` from the configured GitHub repository (application access required) |
-| PUT | `/applications/{app_id}/config` | `{"config": {...}}` | Create or update `ui-config.json` in the configured repository (Admin only) |
+| GET | `/applications/{app_id}/config` | None | Read `config.json` from the configured GitHub repository (application access required) |
+| PUT | `/applications/{app_id}/config` | `{"config": {...}}` | Create or update `config.json` in the configured repository (Admin only) |
 | PUT | `/applications/{app_id}` | Application fields | Update application (Admin only) |
 | DELETE | `/applications/{app_id}` | None | Delete application (Admin only) |
 
@@ -41,7 +41,7 @@ Authorization: Bearer <access_token>
 
 `launch_url` is optional and, when provided, must be an HTTP or HTTPS URL. The console uses application IDs to open each application's configured in-console route.
 
-The applications table remains the source for application registration, active/default status, and user assignment. The `/applications/{app_id}/config` endpoint reads and updates that application's `ui-config.json` in the configured UI configuration GitHub repository; UI metadata and layout are not stored in the database.
+The applications table remains the source for application registration, active/default status, and user assignment. The `/applications/{app_id}/config` endpoint reads and updates that application's `config.json` in the configured UI configuration GitHub repository; UI metadata and layout are not stored in the database.
 
 ## 3. Users
 
@@ -146,12 +146,12 @@ The applications table remains the source for application registration, active/d
 - Every active user can access the default application.
 - Other applications require explicit assignment or admin access.
 - Admins select each user's default app from the Users tab; absent a per-user selection, the platform default is used.
-- Application cards start with the results of `GET /applications`; display metadata, navigation, and layout are read from each application's `ui-config.json` file in the UI configuration repository.
+- Application cards start with the results of `GET /applications`; display metadata, navigation, and layout are read from each application's `config.json` file in the UI configuration repository.
 - Admin navigation is read from the configured default application's file; the frontend does not define menu labels or routes.
 
 ## 8. Application Configuration Contract
 
-Store one `ui-config.json` file in each application's root folder in the configured UI configuration GitHub repository. For example, `platform-administration/ui-config.json` and `construction-management/ui-config.json`. The existing `/api/configurations/...` endpoints read and write these files; the API does not contain application-specific UI definitions. The console expects this shape:
+Store one `config.json` file in each application's root folder in the configured UI configuration GitHub repository. For example, `platform-administration/config.json` and `construction-management/config.json`. The existing `/api/configurations/...` endpoints read and write these files; the API does not contain application-specific UI definitions. The console expects this shape:
 
 ```json
 {
