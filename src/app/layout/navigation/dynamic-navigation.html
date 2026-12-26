@@ -1,4 +1,8 @@
-<ul class="navigation-list" [class.topbar]="orientation() === 'topbar'">
+<ul
+  class="navigation-list"
+  [class.topbar]="orientation() === 'topbar'"
+  [class.collapsed]="collapsed()"
+>
   @for (item of visibleItems(); track item.id) {
     <li class="navigation-item">
       <a
@@ -6,10 +10,13 @@
         [routerLink]="routeFor(item)"
         routerLinkActive="active"
         [routerLinkActiveOptions]="{ exact: !item.children?.length }"
+        [attr.title]="collapsed() ? item.label : null"
         (click)="onNavigate()"
       >
-        @if (item.icon) {
-          <span class="navigation-icon" aria-hidden="true">{{ iconFor(item.icon) }}</span>
+        @if (item.icon || collapsed()) {
+          <span class="navigation-icon" aria-hidden="true">{{
+            iconFor(item.icon ?? item.label.charAt(0))
+          }}</span>
         }
         <span>{{ item.label }}</span>
       </a>
@@ -18,6 +25,7 @@
           [items]="item.children"
           [basePath]="basePath()"
           [orientation]="orientation()"
+          [collapsed]="collapsed()"
           (closeNavigation)="onNavigate()"
         />
       }

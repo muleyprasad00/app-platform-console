@@ -16,6 +16,7 @@ export class DynamicNavigation {
   readonly items = input.required<NavigationItem[]>();
   readonly basePath = input('');
   readonly orientation = input<'sidebar' | 'topbar'>('sidebar');
+  readonly collapsed = input(false);
   readonly closeNavigation = output<void>();
 
   protected readonly visibleItems = computed(() => {

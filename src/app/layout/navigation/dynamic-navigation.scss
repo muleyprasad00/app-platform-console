@@ -13,6 +13,19 @@
   align-items: center;
 }
 
+.navigation-list.collapsed > .navigation-item > .navigation-list {
+  display: none;
+}
+
+.navigation-list.collapsed > .navigation-item > .navigation-link {
+  justify-content: center;
+  padding: 0.5rem;
+
+  > span:not(.navigation-icon) {
+    display: none;
+  }
+}
+
 .navigation-item .navigation-list {
   margin: 0.25rem 0 0.25rem 0.75rem;
   padding-left: 0.5rem;
@@ -61,4 +74,8 @@
   line-height: 1;
   text-align: center;
   text-transform: uppercase;
+}
+
+.navigation-list.collapsed .navigation-icon {
+  flex-basis: auto;
 }

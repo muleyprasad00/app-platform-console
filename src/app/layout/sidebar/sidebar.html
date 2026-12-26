@@ -1,24 +1,41 @@
 <aside
   class="sidebar"
-  [class.collapsed]="!isOpen() && layoutType() === 'sidebar'"
+  [class.mobile-closed]="!isOpen() && layoutType() === 'sidebar'"
+  [class.sidebar-collapsed]="isCollapsed() && layoutType() === 'sidebar'"
   [class.topbar]="layoutType() === 'topbar'"
 >
-  <a
-    class="brand"
-    routerLink="/home"
-    [queryParams]="{ switchApps: 'true' }"
-    aria-label="Go to home to change application"
-  >
-    <span class="brand-mark">AP</span>
-    <span class="brand-name">{{ appName() }}</span>
-  </a>
+  <div class="sidebar-header">
+    <a
+      class="brand"
+      routerLink="/home"
+      [queryParams]="{ switchApps: 'true' }"
+      aria-label="Go to home to change application"
+    >
+      <span class="brand-mark">AP</span>
+      <span class="brand-name">{{ appName() }}</span>
+    </a>
+  </div>
 
   <nav class="nav" aria-label="Main navigation">
     <app-dynamic-navigation
       [items]="navigation()"
       [basePath]="basePath()"
       [orientation]="layoutType()"
+      [collapsed]="isCollapsed()"
       (closeNavigation)="onNavigate()"
     />
   </nav>
+
+  @if (layoutType() === 'sidebar') {
+    <button
+      type="button"
+      class="collapse-toggle"
+      [attr.aria-label]="isCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+      [attr.title]="isCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+      [attr.aria-expanded]="!isCollapsed()"
+      (click)="onToggleCollapsed()"
+    >
+      <span aria-hidden="true">{{ isCollapsed() ? '›' : '‹' }}</span>
+    </button>
+  }
 </aside>

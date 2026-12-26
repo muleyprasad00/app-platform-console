@@ -1,11 +1,15 @@
 <div class="layout" [class.topbar-layout]="layoutType() === 'topbar'">
   <app-sidebar
+    [class.sidebar-collapsed]="sidebarCollapsed() && layoutType() === 'sidebar'"
+    [class.topbar-layout-host]="layoutType() === 'topbar'"
     [appName]="appName()"
     [navigation]="navigation()"
     [basePath]="basePath()"
     [layoutType]="layoutType()"
     [isOpen]="sidebarOpen()"
+    [isCollapsed]="sidebarCollapsed()"
     (closeSidebar)="closeSidebar()"
+    (toggleCollapsed)="toggleSidebarCollapsed()"
   />
 
   @if (sidebarOpen()) {

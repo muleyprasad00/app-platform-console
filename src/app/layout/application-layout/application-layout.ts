@@ -26,6 +26,7 @@ export class ApplicationLayout implements OnInit {
   protected readonly appId = signal('');
   protected readonly configuration = signal<ApplicationConfiguration | null>(null);
   protected readonly sidebarOpen = signal(false);
+  protected readonly sidebarCollapsed = signal(false);
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal('');
   protected readonly appName = computed(
@@ -88,6 +89,10 @@ export class ApplicationLayout implements OnInit {
 
   protected closeSidebar(): void {
     this.sidebarOpen.set(false);
+  }
+
+  protected toggleSidebarCollapsed(): void {
+    this.sidebarCollapsed.update((collapsed) => !collapsed);
   }
 
   protected onLogout(): void {

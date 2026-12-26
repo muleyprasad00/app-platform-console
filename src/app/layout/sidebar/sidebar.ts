@@ -16,9 +16,15 @@ export class Sidebar {
   readonly basePath = input('');
   readonly layoutType = input<'sidebar' | 'topbar'>('sidebar');
   readonly isOpen = input(true);
+  readonly isCollapsed = input(false);
   readonly closeSidebar = output<void>();
+  readonly toggleCollapsed = output<void>();
 
   onNavigate(): void {
     this.closeSidebar.emit();
+  }
+
+  onToggleCollapsed(): void {
+    this.toggleCollapsed.emit();
   }
 }
