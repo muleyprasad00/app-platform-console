@@ -1,5 +1,7 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
 
 import { NavigationItem } from '../../core/models/app-config.model';
 import {
@@ -17,11 +19,14 @@ import { Sidebar } from '../sidebar/sidebar';
   styleUrl: './admin-layout.scss',
 })
 export class AdminLayout implements OnInit {
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly authService = inject(AuthService);
   protected readonly appConfigService = inject(AppConfigService);
   protected readonly sidebarOpen = signal(false);
   protected readonly sidebarCollapsed = signal(false);
   protected readonly errorMessage = signal('');
+  protected readonly isHomeRoute = signal(this.isHomeUrl(this.router.url));
   protected readonly config = this.appConfigService.defaultConfig;
   protected readonly appName = computed(
     () => this.config()?.application.name ?? 'Platform',
@@ -34,9 +39,20 @@ export class AdminLayout implements OnInit {
   );
 
   ngOnInit(): void {
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((event) => this.isHomeRoute.set(this.isHomeUrl(event.urlAfterRedirects)));
+
     this.appConfigService.loadDefaultConfig().subscribe({
       error: () => this.errorMessage.set('Platform configuration could not be loaded.'),
     });
+  }
+
+  private isHomeUrl(url: string): boolean {
+    return url.split('?')[0].replace(/\/$/, '') === '/home';
   }
 
   protected toggleSidebar(): void {

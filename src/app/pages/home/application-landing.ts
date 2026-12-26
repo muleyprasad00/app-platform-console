@@ -32,11 +32,12 @@ export class ApplicationLanding implements OnInit {
   protected readonly errorMessage = signal('');
   protected readonly visibleApplications = computed(() =>
     this.applications()
-      .filter(
-        (application) =>
-          application.app_id !== 'platform' &&
-          this.applicationMetadata()[application.app_id]?.showInLauncher !== false,
-      )
+      .filter((application) => {
+        if (application.app_id === 'platform') {
+          return this.authService.currentUser()?.role === 'admin';
+        }
+        return this.applicationMetadata()[application.app_id]?.showInLauncher !== false;
+      })
       .sort(
         (left, right) =>
           Number(this.applicationIsDefault(right)) -
@@ -52,7 +53,8 @@ export class ApplicationLanding implements OnInit {
   }
 
   protected applicationName(application: ApplicationItem): string {
-    return this.applicationMetadata()[application.app_id]?.name ?? application.name;
+    return this.applicationMetadata()[application.app_id]?.name ??
+      (application.app_id === 'platform' ? 'Platform Console' : application.name);
   }
 
   protected applicationIsDefault(application: ApplicationItem): boolean {
@@ -134,8 +136,9 @@ export class ApplicationLanding implements OnInit {
         const defaultApplication = applications.find(
           (application) =>
             application.id === defaultApplicationId &&
-            application.app_id !== 'platform' &&
-            metadata[application.app_id]?.showInLauncher !== false,
+            (application.app_id === 'platform'
+              ? this.authService.currentUser()?.role === 'admin'
+              : metadata[application.app_id]?.showInLauncher !== false),
         );
         if (defaultApplication) {
           void this.router.navigate(['/apps', defaultApplication.app_id]);
