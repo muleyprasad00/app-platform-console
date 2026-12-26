@@ -1,3 +1,9 @@
+# Copilot efficiency
+
+- Optimize for low token usage: inspect only files and symbols relevant to the task, batch independent reads, and avoid broad scans or repeated searches.
+- Prefer the smallest validation command or test that covers the change; do not run full suites when a targeted check is sufficient.
+- Keep explanations, diffs, and status updates concise; include only information needed to verify or continue the work.
+
 # Configuration tab behavior
 
 Preserve the Configuration tab's app-and-branch based GitHub workflow:
