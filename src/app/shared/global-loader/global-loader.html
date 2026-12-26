@@ -1,0 +1,8 @@
+@if (loading()) {
+  <div class="global-loader-overlay" role="status" aria-live="polite">
+    <div class="global-loader-content">
+      <span class="global-loader-spinner" aria-hidden="true"></span>
+      <span>{{ loadingMessage() }}</span>
+    </div>
+  </div>
+}

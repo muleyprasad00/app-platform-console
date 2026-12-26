@@ -1,8 +1,9 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { GLOBAL_LOADER_MESSAGE } from '../interceptors/loader-context';
 import {
   ApplicationCreatePayload,
   ApplicationConfigResponse,
@@ -24,16 +25,26 @@ export class ApplicationService {
   getApplicationConfig(appId: string): Observable<ApplicationConfigResponse> {
     return this.http.get<ApplicationConfigResponse>(
       `${this.baseUrl}/${encodeURIComponent(appId)}/config`,
+      {
+        context: new HttpContext().set(
+          GLOBAL_LOADER_MESSAGE,
+          'Loading configuration...',
+        ),
+      },
     );
   }
 
   updateApplicationConfig(
     appId: string,
     config: Record<string, unknown>,
+    loadingMessage = 'Saving configuration...',
   ): Observable<ApplicationConfigResponse> {
     return this.http.put<ApplicationConfigResponse>(
       `${this.baseUrl}/${encodeURIComponent(appId)}/config`,
       { config },
+      {
+        context: new HttpContext().set(GLOBAL_LOADER_MESSAGE, loadingMessage),
+      },
     );
   }
 

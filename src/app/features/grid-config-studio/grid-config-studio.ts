@@ -284,44 +284,46 @@ export class GridConfigStudio implements OnInit {
           return;
         }
 
-        this.applicationService.updateApplicationConfig(this.appId(), updatedContent).subscribe({
-          next: () => {
-            this.applicationService.getApplicationConfig(this.appId()).subscribe({
-              next: (savedResponse) => {
-                try {
-                  const committedGrid = this.getSelectedGrid(savedResponse.config);
-                  this.appConfig.cacheConfig(this.appId(), savedResponse.config);
-                  this.original.set(this.cloneGrid(committedGrid));
-                  this.working.set(this.cloneGrid(committedGrid));
-                  this.saving.set(false);
-                  this.successMessage.set('Configuration saved and applied.');
-                  this.applied.emit(this.cloneGrid(committedGrid));
-                  this.showSaveDialog.set(false);
-                  window.location.reload();
-                } catch (error) {
+        this.applicationService
+          .updateApplicationConfig(this.appId(), updatedContent, 'Applying grid configuration...')
+          .subscribe({
+            next: () => {
+              this.applicationService.getApplicationConfig(this.appId()).subscribe({
+                next: (savedResponse) => {
+                  try {
+                    const committedGrid = this.getSelectedGrid(savedResponse.config);
+                    this.appConfig.cacheConfig(this.appId(), savedResponse.config);
+                    this.original.set(this.cloneGrid(committedGrid));
+                    this.working.set(this.cloneGrid(committedGrid));
+                    this.saving.set(false);
+                    this.successMessage.set('Configuration saved and applied.');
+                    this.applied.emit(this.cloneGrid(committedGrid));
+                    this.showSaveDialog.set(false);
+                    window.location.reload();
+                  } catch (error) {
+                    this.saving.set(false);
+                    this.errorMessage.set(
+                      error instanceof Error
+                        ? `The commit succeeded, but ${error.message}`
+                        : 'The commit succeeded, but the committed grid configuration could not be loaded.',
+                    );
+                  }
+                },
+                error: (error) => {
                   this.saving.set(false);
                   this.errorMessage.set(
-                    error instanceof Error
-                      ? `The commit succeeded, but ${error.message}`
-                      : 'The commit succeeded, but the committed grid configuration could not be loaded.',
+                    error?.error?.detail ?? 'Configuration was saved, but the saved application config could not be reloaded.',
                   );
-                }
-              },
-              error: (error) => {
-                this.saving.set(false);
-                this.errorMessage.set(
-                  error?.error?.detail ?? 'Configuration was saved, but the saved application config could not be reloaded.',
-                );
-              },
-            });
-          },
-          error: (error) => {
-            this.saving.set(false);
-            this.errorMessage.set(
-              error?.error?.detail ?? 'The configuration could not be saved. Your changes are preserved.',
-            );
-          },
-        });
+                },
+              });
+            },
+            error: (error) => {
+              this.saving.set(false);
+              this.errorMessage.set(
+                error?.error?.detail ?? 'The configuration could not be saved. Your changes are preserved.',
+              );
+            },
+          });
       },
       error: (error) => {
         this.saving.set(false);
