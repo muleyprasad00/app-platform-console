@@ -49,13 +49,10 @@ export class DynamicPageRenderer implements OnInit {
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal('');
   protected readonly selectedPage = signal<NavigationItem | null>(null);
-  protected readonly pageComponent = computed(() => {
-    const page = this.selectedPage();
-    return page ? (PAGE_COMPONENTS[page.pageType] ?? null) : null;
-  });
+  protected readonly pageComponent = signal<Type<unknown> | null>(null);
   protected readonly componentInputs = computed(() => {
     const page = this.selectedPage();
-    return page?.pageType === 'content' ? { page } : {};
+    return page?.pageType === 'content' || page?.pageType === 'grid' ? { page } : {};
   });
 
   ngOnInit(): void {
@@ -77,6 +74,7 @@ export class DynamicPageRenderer implements OnInit {
     this.loading.set(true);
     this.errorMessage.set('');
     this.selectedPage.set(null);
+    this.pageComponent.set(null);
 
     const configuration$ = appIdFromRoute
       ? this.appConfigService.loadConfig(appIdFromRoute)
@@ -150,13 +148,38 @@ export class DynamicPageRenderer implements OnInit {
       return;
     }
 
-    if (!PAGE_COMPONENTS[page.pageType]) {
+    if (page.pageType === 'grid') {
+      const requestId = this.requestId;
+      void import('../configured-grid-page/configured-grid-page')
+        .then(({ ConfiguredGridPage }) => {
+          if (requestId !== this.requestId) {
+            return;
+          }
+          this.activatePage(page, ConfiguredGridPage);
+        })
+        .catch(() => {
+          if (requestId !== this.requestId) {
+            return;
+          }
+          this.errorMessage.set('The configured grid page could not be loaded.');
+          this.loading.set(false);
+        });
+      return;
+    }
+
+    const component = PAGE_COMPONENTS[page.pageType];
+    if (!component) {
       this.errorMessage.set(`The page type "${page.pageType}" is not supported.`);
       this.loading.set(false);
       return;
     }
 
+    this.activatePage(page, component);
+  }
+
+  private activatePage(page: NavigationItem, component: Type<unknown>): void {
     this.selectedPage.set(page);
+    this.pageComponent.set(component);
     this.loading.set(false);
   }
 

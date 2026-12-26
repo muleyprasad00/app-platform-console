@@ -1,0 +1,26 @@
+<section class="grid-page">
+  <header class="page-header">
+    <div>
+      <h2>{{ page().title ?? page().label }}</h2>
+      @if (page().description) {
+        <p class="subtitle">{{ page().description }}</p>
+      }
+    </div>
+  </header>
+
+  @if (dataSourceError()) {
+    <div class="empty-state error-state" role="alert">{{ dataSourceError() }}</div>
+  } @else if (grid(); as settings) {
+    @if (rowData(); as rows) {
+      <app-data-grid
+        [columnDefs]="settings.columnDefs"
+        [rowData]="rows"
+        [gridOptions]="settings.options ?? {}"
+      />
+    }
+  } @else {
+    <div class="empty-state error-state" role="alert">
+      Grid settings are missing from this page configuration.
+    </div>
+  }
+</section>

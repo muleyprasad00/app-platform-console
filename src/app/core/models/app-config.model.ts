@@ -1,3 +1,5 @@
+import type { ColDef, GridOptions } from 'ag-grid-community';
+
 export interface ConfiguredApplicationMetadata {
   name?: string;
   icon?: string;
@@ -20,6 +22,15 @@ export interface NavigationItem {
   title?: string;
   description?: string;
   children?: NavigationItem[];
+  grid?: GridPageConfiguration;
+}
+
+export type GridDataRow = Record<string, string | number | boolean>;
+
+export interface GridPageConfiguration {
+  dataSource: string;
+  columnDefs: ColDef<GridDataRow>[];
+  options?: Omit<GridOptions<GridDataRow>, 'columnDefs' | 'rowData' | 'onGridReady'>;
 }
 
 export interface ApplicationConfiguration {

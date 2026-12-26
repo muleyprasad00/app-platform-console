@@ -11,6 +11,7 @@ import {
 
 import {
   ApplicationConfiguration,
+  GridPageConfiguration,
   NavigationItem,
 } from '../models/app-config.model';
 import { ApplicationItem } from '../models/platform.model';
@@ -301,6 +302,7 @@ export class AppConfigService {
     const roles = record['roles'];
     const children = record['children'];
     const visible = record['visible'];
+    const grid = pageType === 'grid' ? this.normalizeGrid(record['grid'], id, appId) : undefined;
 
     if (route.startsWith('/') || route.split('/').some((part) => part === '..')) {
       throw new Error(`Navigation route "${route}" in "${appId}" must be relative.`);
@@ -325,9 +327,50 @@ export class AppConfigService {
       roles: roles as string[] | undefined,
       title: this.readOptionalString(record['title'], 'title', appId),
       description: this.readOptionalString(record['description'], 'description', appId),
+      grid,
       children: children?.map((child, childIndex) =>
         this.normalizeNavigationItem(child, appId, childIndex),
       ),
+    };
+  }
+
+  private normalizeGrid(value: unknown, itemId: string, appId: string): GridPageConfiguration {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error(`Grid page "${itemId}" in "${appId}" is missing grid settings.`);
+    }
+
+    const record = value as Record<string, unknown>;
+    const dataSource = this.readRequiredString(record['dataSource'], 'grid.dataSource', appId);
+    const columnDefs = record['columnDefs'];
+    const options = record['options'];
+
+    if (
+      !Array.isArray(columnDefs) ||
+      columnDefs.length === 0 ||
+      !columnDefs.every(
+        (column) =>
+          !!column &&
+          typeof column === 'object' &&
+          !Array.isArray(column) &&
+          typeof (column as Record<string, unknown>)['field'] === 'string' &&
+          !!((column as Record<string, unknown>)['field'] as string).trim(),
+      )
+    ) {
+      throw new Error(
+        `Grid page "${itemId}" in "${appId}" must define columns with non-empty fields.`,
+      );
+    }
+    if (
+      options !== undefined &&
+      (!options || typeof options !== 'object' || Array.isArray(options))
+    ) {
+      throw new Error(`Grid options for "${itemId}" in "${appId}" must be an object.`);
+    }
+
+    return {
+      dataSource,
+      columnDefs: columnDefs as GridPageConfiguration['columnDefs'],
+      options: options as GridPageConfiguration['options'],
     };
   }
 

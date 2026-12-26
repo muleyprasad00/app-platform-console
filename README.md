@@ -146,3 +146,22 @@ dependencies remain authoritative for data access and management operations.
 The backend contains no per-application UI definitions. Register applications
 and assignments in the existing platform database, and manage the corresponding
 `ui-config.json` files in the UI configuration repository.
+
+### Configured AG Grid pages
+
+The reusable AG Grid page renderer supports `pageType: "grid"` navigation
+entries. Each grid page supplies its own `id`, label, relative route, icon,
+`grid.dataSource`, `grid.columnDefs`, and `grid.options` in the application
+configuration. Add the Employees and Products navigation entries and their grid
+settings to the appropriate application's `ui-config.json` in the separate UI
+configuration repository. This application repository provides the reusable
+grid renderer and local mock data only; it does not contain application UI config
+files and does not change any existing application's configuration.
+
+Grid rows are local mock data keyed by the configured `dataSource` (`employees`
+or `products`); edits are in-memory only and do not call an API. Sorting,
+filtering, pagination, row selection, editing, column management, grouping, and
+CSV export are enabled through AG Grid configuration. Row grouping and the
+columns/filters tool panel use AG Grid Enterprise and require a valid license for
+production use. Set `agGridLicenseKey` in the appropriate environment
+configuration for licensed deployments; do not commit a license key to source.

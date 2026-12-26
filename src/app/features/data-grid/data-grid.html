@@ -1,0 +1,14 @@
+<div class="grid-toolbar">
+  <span>Use the column panel to show, hide, or group columns.</span>
+  <button type="button" class="export-button" (click)="exportCsv()" [disabled]="!api()">
+    Export CSV
+  </button>
+</div>
+<ag-grid-angular
+  class="data-grid"
+  [theme]="theme"
+  [columnDefs]="columnDefs()"
+  [rowData]="rowData()"
+  [gridOptions]="resolvedGridOptions()"
+  (gridReady)="onGridReady($event)"
+/>
