@@ -1,19 +1,19 @@
-<aside class="sidebar" [class.collapsed]="!isOpen()">
+<aside
+  class="sidebar"
+  [class.collapsed]="!isOpen() && layoutType() === 'sidebar'"
+  [class.topbar]="layoutType() === 'topbar'"
+>
   <div class="brand">
     <span class="brand-mark">AP</span>
     <span class="brand-name">{{ appName() }}</span>
   </div>
 
   <nav class="nav" aria-label="Main navigation">
-    @for (item of navItems(); track item.route) {
-      <a
-        class="nav-link"
-        [routerLink]="item.route"
-        routerLinkActive="active"
-        (click)="onNavigate()"
-      >
-        {{ item.label }}
-      </a>
-    }
+    <app-dynamic-navigation
+      [items]="navigation()"
+      [basePath]="basePath()"
+      [orientation]="layoutType()"
+      (closeNavigation)="onNavigate()"
+    />
   </nav>
 </aside>

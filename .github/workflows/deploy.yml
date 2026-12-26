@@ -58,6 +58,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run Configuration tab regression tests
+        run: npm test -- --include src/app/pages/configuration/configuration.spec.ts --watch=false --isolate=false
+
       # Build Angular with the repository name as base href for GitHub Pages
       - name: Build Angular for GitHub Pages
         env:

@@ -12,6 +12,20 @@
   transition: transform 0.2s ease;
 }
 
+.sidebar.topbar {
+  width: 100%;
+  height: auto;
+
+  .brand {
+    height: auto;
+    min-height: var(--header-height);
+  }
+
+  .nav {
+    padding: 0.5rem 1rem;
+  }
+}
+
 .brand {
   height: var(--header-height);
   padding: 0 1.25rem;
@@ -47,26 +61,6 @@
   gap: 0.25rem;
 }
 
-.nav-link {
-  padding: 0.625rem 0.75rem;
-  border-radius: 6px;
-  color: #cbd5e1;
-  text-decoration: none;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  transition: background-color 0.15s ease, color 0.15s ease;
-
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-    color: #ffffff;
-  }
-
-  &.active {
-    background-color: var(--color-primary);
-    color: #ffffff;
-  }
-}
-
 @media (max-width: 768px) {
   .sidebar {
     position: fixed;
@@ -78,5 +72,10 @@
     &.collapsed {
       transform: translateX(-100%);
     }
+  }
+
+  .sidebar.topbar {
+    position: static;
+    transform: none;
   }
 }

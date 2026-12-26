@@ -1,5 +1,11 @@
-<div class="layout">
-  <app-sidebar [isOpen]="sidebarOpen()" (closeSidebar)="closeSidebar()" />
+<div class="layout" [class.topbar-layout]="layoutType() === 'topbar'">
+  <app-sidebar
+    [appName]="appName()"
+    [navigation]="navigation()"
+    [layoutType]="layoutType()"
+    [isOpen]="sidebarOpen()"
+    (closeSidebar)="closeSidebar()"
+  />
 
   @if (sidebarOpen()) {
     <div class="backdrop" (click)="closeSidebar()" aria-hidden="true"></div>
@@ -7,12 +13,13 @@
 
   <div class="main">
     <app-header
-      [title]="appConfigService.config().appName"
+      [title]="appName()"
       [userName]="authService.currentUser()?.name ?? null"
       (toggleSidebar)="toggleSidebar()"
       (logoutClick)="onLogout()"
     />
     <main class="content">
+      <app-alert-message type="error" [message]="errorMessage()" />
       <router-outlet />
     </main>
   </div>

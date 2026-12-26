@@ -9,6 +9,10 @@
   min-height: 100vh;
 }
 
+.layout.topbar-layout {
+  flex-direction: column;
+}
+
 .main {
   flex: 1;
   min-width: 0;

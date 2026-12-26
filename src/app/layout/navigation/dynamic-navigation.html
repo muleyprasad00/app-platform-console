@@ -1,0 +1,26 @@
+<ul class="navigation-list" [class.topbar]="orientation() === 'topbar'">
+  @for (item of visibleItems(); track item.id) {
+    <li class="navigation-item">
+      <a
+        class="navigation-link"
+        [routerLink]="routeFor(item)"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: !item.children?.length }"
+        (click)="onNavigate()"
+      >
+        @if (item.icon) {
+          <span class="navigation-icon" aria-hidden="true">{{ iconFor(item.icon) }}</span>
+        }
+        <span>{{ item.label }}</span>
+      </a>
+      @if (item.children?.length) {
+        <app-dynamic-navigation
+          [items]="item.children"
+          [basePath]="basePath()"
+          [orientation]="orientation()"
+          (closeNavigation)="onNavigate()"
+        />
+      }
+    </li>
+  }
+</ul>

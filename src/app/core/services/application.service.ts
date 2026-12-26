@@ -5,9 +5,9 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   ApplicationCreatePayload,
+  ApplicationConfigResponse,
   ApplicationItem,
   ApplicationUpdatePayload,
-  ConfigResponse,
 } from '../models/platform.model';
 
 @Injectable({
@@ -19,6 +19,22 @@ export class ApplicationService {
 
   getApplications(): Observable<ApplicationItem[]> {
     return this.http.get<ApplicationItem[]>(this.baseUrl);
+  }
+
+  getApplicationConfig(appId: string): Observable<ApplicationConfigResponse> {
+    return this.http.get<ApplicationConfigResponse>(
+      `${this.baseUrl}/${encodeURIComponent(appId)}/config`,
+    );
+  }
+
+  updateApplicationConfig(
+    appId: string,
+    config: Record<string, unknown>,
+  ): Observable<ApplicationConfigResponse> {
+    return this.http.put<ApplicationConfigResponse>(
+      `${this.baseUrl}/${encodeURIComponent(appId)}/config`,
+      { config },
+    );
   }
 
   createApplication(payload: ApplicationCreatePayload): Observable<ApplicationItem> {
@@ -36,19 +52,4 @@ export class ApplicationService {
     return this.http.delete<void>(`${this.baseUrl}/${encodeURIComponent(appId)}`);
   }
 
-  getConfig(appId: string): Observable<ConfigResponse> {
-    return this.http.get<ConfigResponse>(
-      `${this.baseUrl}/${encodeURIComponent(appId)}/config`,
-    );
-  }
-
-  updateConfig(
-    appId: string,
-    config: Record<string, unknown>,
-  ): Observable<ConfigResponse> {
-    return this.http.put<ConfigResponse>(
-      `${this.baseUrl}/${encodeURIComponent(appId)}/config`,
-      { config },
-    );
-  }
 }

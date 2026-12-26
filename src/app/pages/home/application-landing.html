@@ -1,0 +1,40 @@
+<section class="home-page">
+  <header class="home-header">
+    <div>
+      <h1>Welcome, {{ authService.currentUser()?.name ?? 'User' }}</h1>
+      <p>Your assigned applications are ready to open.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn" (click)="loadApplications()" [disabled]="loading()">
+        {{ loading() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+      <button type="button" class="btn" (click)="authService.logout()">Logout</button>
+    </div>
+  </header>
+
+  <app-alert-message type="error" [message]="errorMessage()" />
+
+  @if (loading()) {
+    <div class="empty-state">Loading your assigned applications...</div>
+  } @else if (visibleApplications().length === 0) {
+    <div class="empty-state">No assigned applications are available for your account.</div>
+  } @else {
+    <div class="home-grid">
+      @for (app of visibleApplications(); track app.id) {
+        <article class="application-card">
+          <div>
+            @if (applicationMetadata()[app.app_id]?.icon; as icon) {
+              <span class="application-icon" aria-hidden="true">{{ icon }}</span>
+            }
+            <h2>{{ applicationName(app) }}</h2>
+            <code>{{ app.app_id }}</code>
+            @if (applicationMetadata()[app.app_id]?.description; as description) {
+              <p class="application-description">{{ description }}</p>
+            }
+          </div>
+          <a class="open-button" [routerLink]="['/apps', app.app_id]">Open</a>
+        </article>
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,7 @@
+@if (loading()) {
+  <div class="empty-state">Loading page configuration...</div>
+} @else if (errorMessage()) {
+  <div class="empty-state error-state" role="alert">{{ errorMessage() }}</div>
+} @else if (pageComponent(); as component) {
+  <ng-container *ngComponentOutlet="component; inputs: componentInputs()" />
+}

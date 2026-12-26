@@ -1,0 +1,31 @@
+<div class="layout" [class.topbar-layout]="layoutType() === 'topbar'">
+  <app-sidebar
+    [appName]="appName()"
+    [navigation]="navigation()"
+    [basePath]="basePath()"
+    [layoutType]="layoutType()"
+    [isOpen]="sidebarOpen()"
+    (closeSidebar)="closeSidebar()"
+  />
+
+  @if (sidebarOpen()) {
+    <div class="backdrop" (click)="closeSidebar()" aria-hidden="true"></div>
+  }
+
+  <div class="main">
+    <app-header
+      [title]="appName()"
+      [userName]="authService.currentUser()?.name ?? null"
+      (toggleSidebar)="toggleSidebar()"
+      (logoutClick)="onLogout()"
+    />
+    <main class="content">
+      <app-alert-message type="error" [message]="errorMessage()" />
+      @if (loading()) {
+        <div class="empty-state">Loading application configuration...</div>
+      } @else if (!errorMessage()) {
+        <router-outlet />
+      }
+    </main>
+  </div>
+</div>

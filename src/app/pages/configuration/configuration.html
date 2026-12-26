@@ -3,7 +3,7 @@
     <div>
       <h2>Configuration</h2>
       <p class="subtitle">
-        Select an application and GitHub branch to view, validate, and save JSON configuration.
+        Edit the application configuration in the UI configuration repository.
       </p>
     </div>
     <button
@@ -16,17 +16,8 @@
     </button>
   </div>
 
-  <app-alert-message
-    type="error"
-    [message]="errorMessage()"
-    (dismissed)="errorMessage.set('')"
-  />
-
-  <app-alert-message
-    type="success"
-    [message]="successMessage()"
-    (dismissed)="successMessage.set('')"
-  />
+  <app-alert-message type="error" [message]="errorMessage()" />
+  <app-alert-message type="success" [message]="successMessage()" />
 
   <div class="card">
     <div class="toolbar">
@@ -46,7 +37,6 @@
             }
           </select>
         </div>
-
         <div class="app-selector">
           <label for="config-branch">Branch</label>
           <select
@@ -60,7 +50,6 @@
             }
           </select>
         </div>
-
         @if (files().length > 1) {
           <div class="app-selector">
             <label for="config-file">File</label>
@@ -78,11 +67,11 @@
         }
       </div>
 
-      @if (selectedBranch()) {
+      @if (selectedAppId() && selectedBranch()) {
         <div class="meta">
           <span>Branch: <strong>{{ selectedBranch() }}</strong></span>
           @if (selectedFile()) {
-            <span>File: <strong>{{ selectedFile() }}</strong></span>
+            <span>File: <strong>{{ selectedAppId() }}/{{ selectedFile() }}</strong></span>
           }
           @if (fileSha()) {
             <span>SHA: <code>{{ fileSha()?.slice(0, 7) }}</code></span>
@@ -92,25 +81,24 @@
     </div>
 
     @if (loadingApps() || loadingBranches() || loadingConfig()) {
-      <div class="empty-state">Loading configuration...</div>
+      <div class="empty-state">Loading application configuration...</div>
     } @else if (applications().length === 0) {
       <div class="empty-state">No applications available.</div>
     } @else if (branches().length === 0) {
       <div class="empty-state">No GitHub branches available.</div>
     } @else if (files().length === 0) {
       <div class="empty-state">
-        No JSON configuration files found for "{{ selectedAppId() }}" on branch "{{ selectedBranch() }}".
+        No JSON configuration files found for "{{ selectedAppId() }}" on "{{ selectedBranch() }}".
       </div>
     } @else {
       <div class="editor-wrap">
         <textarea
           class="json-editor"
-          aria-label="JSON configuration editor"
+          aria-label="Application configuration JSON"
           spellcheck="false"
           [ngModel]="configText()"
           (ngModelChange)="onConfigTextChange($event)"
         ></textarea>
-
         @if (validationError()) {
           <div class="validation-error" role="alert">{{ validationError() }}</div>
         }
@@ -130,9 +118,9 @@
             type="button"
             class="btn btn-primary"
             (click)="saveConfig()"
-            [disabled]="saving() || !!validationError() || !selectedAppId()"
+            [disabled]="saving() || !!validationError() || !selectedAppId() || !selectedBranch() || !fileLoadReady()"
           >
-            {{ saving() ? 'Saving...' : 'Save Configuration' }}
+            {{ saving() ? 'Saving...' : fileExists() ? 'Save Configuration' : 'Create Configuration' }}
           </button>
         </div>
       </div>

@@ -1,0 +1,13 @@
+<section class="configured-page">
+  <header class="page-header">
+    <div>
+      <h2>{{ page().title ?? page().label }}</h2>
+      @if (page().description) {
+        <p class="subtitle">{{ page().description }}</p>
+      }
+    </div>
+  </header>
+  <div class="page-content">
+    <p>{{ page().description ?? page().label }}</p>
+  </div>
+</section>

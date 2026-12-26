@@ -1,120 +1,354 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import {
+  Observable,
+  finalize,
+  map,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+} from 'rxjs';
 
 import {
-  AppConfig,
-  AppScreenKey,
-  AppScreensConfig,
-  DEFAULT_APP_CONFIG,
+  ApplicationConfiguration,
+  NavigationItem,
 } from '../models/app-config.model';
+import { ApplicationItem } from '../models/platform.model';
 import { ApplicationService } from './application.service';
-import { AuthService } from './auth.service';
 
-const PLATFORM_APP_ID = 'platform';
+export const UI_CONFIG_FILENAME = 'ui-config.json';
 
-/**
- * Fetches and stores runtime UI configuration from `GET /applications/platform-console/config`.
- * Uses DEFAULT_APP_CONFIG (all screens enabled) if fetching fails or returns invalid data.
- */
 @Injectable({ providedIn: 'root' })
 export class AppConfigService {
   private readonly applicationService = inject(ApplicationService);
-  private readonly authService = inject(AuthService);
+  private readonly cache = new Map<string, ApplicationConfiguration>();
+  private readonly inFlight = new Map<string, Observable<ApplicationConfiguration>>();
+  private readonly activeRequest = new Map<string, number>();
+  private defaultApplicationRequest: Observable<string> | null = null;
+  private requestSequence = 0;
 
-  private readonly configSignal = signal<AppConfig>(DEFAULT_APP_CONFIG);
-  private loaded = false;
-  private inFlight$: Observable<AppConfig> | null = null;
-
-  readonly config = this.configSignal.asReadonly();
-
-  /**
-   * Loads app configuration once after authentication.
-   * Reuses the cached configuration across navigations unless `force` is true.
-   */
-  loadConfig(force = false): Observable<AppConfig> {
-    if (!this.authService.isAuthenticated()) {
-      this.resetConfig();
-      return of(DEFAULT_APP_CONFIG);
+  private readonly configurationsSignal = signal<
+    Record<string, ApplicationConfiguration>
+  >({});
+  private readonly defaultApplicationIdSignal = signal<string | null>(null);
+  readonly defaultApplicationId = this.defaultApplicationIdSignal.asReadonly();
+  readonly defaultConfig = computed(() => {
+    const appId = this.defaultApplicationIdSignal();
+    return appId ? this.configurationsSignal()[appId] ?? null : null;
+  });
+  loadConfig(
+    appId: string,
+    force = false,
+  ): Observable<ApplicationConfiguration> {
+    if (!appId.trim()) {
+      throw new Error('An application ID is required to load configuration.');
     }
 
-    if (this.loaded && !force) {
-      return of(this.configSignal());
+    const cached = this.cache.get(appId);
+    if (cached && !force) {
+      this.setCachedConfig(appId, cached);
+      return of(cached);
     }
 
-    if (this.inFlight$ && !force) {
-      return this.inFlight$;
+    const inFlight = this.inFlight.get(appId);
+    if (inFlight && !force) {
+      const requestId = this.activeRequest.get(appId);
+      return inFlight.pipe(
+        tap((config) => {
+          if (this.activeRequest.get(appId) === requestId) {
+            this.setCachedConfig(appId, config);
+          }
+        }),
+      );
     }
 
-    this.inFlight$ = this.applicationService.getConfig(PLATFORM_APP_ID).pipe(
-      map((response) => this.normalizeConfig(response?.config)),
-      catchError(() => of(DEFAULT_APP_CONFIG)),
-      tap((config) => {
-        this.configSignal.set(config);
-        this.loaded = true;
-      }),
-      finalize(() => {
-        this.inFlight$ = null;
-      }),
-      shareReplay(1),
+    const requestId = ++this.requestSequence;
+    this.activeRequest.set(appId, requestId);
+
+    let request$: Observable<ApplicationConfiguration>;
+    request$ = this.applicationService
+      .getApplicationConfig(appId)
+      .pipe(
+        map((response) => this.normalizeConfig(appId, response.config)),
+        tap((config) => {
+          if (this.activeRequest.get(appId) === requestId) {
+            this.cache.set(appId, config);
+            this.setCachedConfig(appId, config);
+          }
+        }),
+        finalize(() => {
+          if (this.inFlight.get(appId) === request$) {
+            this.inFlight.delete(appId);
+          }
+          if (this.activeRequest.get(appId) === requestId) {
+            this.activeRequest.delete(appId);
+          }
+        }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+
+    this.inFlight.set(appId, request$);
+    return request$;
+  }
+
+  loadDefaultConfig(force = false): Observable<ApplicationConfiguration> {
+    return this.resolveDefaultApplicationId().pipe(
+      switchMap((appId) => this.loadConfig(appId, force)),
     );
-
-    return this.inFlight$;
   }
 
-  /**
-   * Clears cached configuration so the next authenticated session fetches fresh config.
-   */
-  resetConfig(): void {
-    this.configSignal.set(DEFAULT_APP_CONFIG);
-    this.loaded = false;
-    this.inFlight$ = null;
+  resetConfig(appId?: string): void {
+    if (appId) {
+      this.cache.delete(appId);
+      this.inFlight.delete(appId);
+      this.activeRequest.delete(appId);
+      this.defaultApplicationRequest = null;
+      if (this.defaultApplicationIdSignal() === appId) {
+        this.defaultApplicationIdSignal.set(null);
+      }
+    } else {
+      this.cache.clear();
+      this.inFlight.clear();
+      this.activeRequest.clear();
+      this.defaultApplicationRequest = null;
+      this.defaultApplicationIdSignal.set(null);
+    }
+    if (appId) {
+      this.configurationsSignal.update((configs) => {
+        const next = { ...configs };
+        delete next[appId];
+        return next;
+      });
+    } else {
+      this.configurationsSignal.set({});
+    }
   }
 
-  /**
-   * Returns whether the given screen is enabled in the stored configuration.
-   */
-  isScreenEnabled(screen: AppScreenKey): boolean {
-    return this.configSignal().screens[screen];
+  validateConfig(appId: string, raw: unknown): ApplicationConfiguration {
+    return this.normalizeConfig(appId, raw);
   }
 
-  private normalizeConfig(raw: unknown): AppConfig {
-    if (!raw || typeof raw !== 'object') {
-      return DEFAULT_APP_CONFIG;
+  cacheConfig(appId: string, raw: unknown): ApplicationConfiguration {
+    const config = this.validateConfig(appId, raw);
+    this.inFlight.delete(appId);
+    this.activeRequest.delete(appId);
+    this.cache.set(appId, config);
+    this.setCachedConfig(appId, config);
+    return config;
+  }
+
+  isVisible(item: NavigationItem, role: string | undefined): boolean {
+    return item.visible !== false && (!item.roles?.length || (!!role && item.roles.includes(role)));
+  }
+
+  flattenNavigation(items: NavigationItem[]): NavigationItem[] {
+    return items.flatMap((item) => [
+      item,
+      ...this.flattenNavigation(item.children ?? []),
+    ]);
+  }
+
+  findNavigationPath(
+    items: NavigationItem[],
+    route: string,
+    ancestors: NavigationItem[] = [],
+  ): NavigationItem[] | null {
+    for (const item of items) {
+      const currentPath = [...ancestors, item];
+      if (this.normalizeRoute(item.route) === this.normalizeRoute(route)) {
+        return currentPath;
+      }
+      const childPath = this.findNavigationPath(
+        item.children ?? [],
+        route,
+        currentPath,
+      );
+      if (childPath) {
+        return childPath;
+      }
+    }
+    return null;
+  }
+
+  private normalizeConfig(
+    appId: string,
+    raw: unknown,
+  ): ApplicationConfiguration {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error(`Configuration for "${appId}" must be a JSON object.`);
     }
 
     const record = raw as Record<string, unknown>;
-    const rawScreens =
-      record['screens'] && typeof record['screens'] === 'object'
-        ? (record['screens'] as Record<string, unknown>)
-        : {};
+    const navigation = this.normalizeNavigation(record['navigation'], appId);
+    const application = this.normalizeMetadata(record['application'], appId);
+    const layout = this.normalizeLayout(record['layout'], appId);
+    const defaultLandingPage = record['defaultLandingPage'];
 
-    const screens: AppScreensConfig = {
-      dashboard: this.toBoolean(rawScreens['dashboard'], DEFAULT_APP_CONFIG.screens.dashboard),
-      applications: this.toBoolean(
-        rawScreens['applications'],
-        DEFAULT_APP_CONFIG.screens.applications,
-      ),
-      users: this.toBoolean(rawScreens['users'], DEFAULT_APP_CONFIG.screens.users),
-      appAssignments: this.toBoolean(
-        rawScreens['appAssignments'],
-        DEFAULT_APP_CONFIG.screens.appAssignments,
-      ),
-      appConfiguration: this.toBoolean(
-        rawScreens['appConfiguration'],
-        DEFAULT_APP_CONFIG.screens.appConfiguration,
-      ),
-      github: this.toBoolean(rawScreens['github'], DEFAULT_APP_CONFIG.screens.github),
-    };
+    if (typeof defaultLandingPage !== 'string' || !defaultLandingPage.trim()) {
+      throw new Error(`Configuration for "${appId}" is missing defaultLandingPage.`);
+    }
 
-    const appName =
-      typeof record['appName'] === 'string' && record['appName'].trim()
-        ? record['appName'].trim()
-        : DEFAULT_APP_CONFIG.appName;
+    if (!this.flattenNavigation(navigation).some((item) =>
+      item.id === defaultLandingPage || item.route === defaultLandingPage,
+    )) {
+      throw new Error(
+        `The default landing page "${defaultLandingPage}" is not present in "${appId}" navigation.`,
+      );
+    }
 
-    return { appName, screens };
+    return { application, layout, defaultLandingPage, navigation };
   }
 
-  private toBoolean(value: unknown, fallback: boolean): boolean {
-    return typeof value === 'boolean' ? value : fallback;
+  private setCachedConfig(appId: string, config: ApplicationConfiguration): void {
+    this.configurationsSignal.update((configs) => ({ ...configs, [appId]: config }));
+  }
+
+  private resolveDefaultApplicationId(): Observable<string> {
+    const cachedId = this.defaultApplicationIdSignal();
+    if (cachedId) {
+      return of(cachedId);
+    }
+    if (this.defaultApplicationRequest) {
+      return this.defaultApplicationRequest;
+    }
+
+    let request$: Observable<string>;
+    request$ = this.applicationService.getApplications().pipe(
+      map((applications: ApplicationItem[]) => {
+        const defaultApplication = applications.find(
+          (application) => application.is_default,
+        );
+        if (!defaultApplication) {
+          throw new Error('No default application is registered in the platform.');
+        }
+        return defaultApplication.app_id;
+      }),
+      tap((appId) => this.defaultApplicationIdSignal.set(appId)),
+      finalize(() => {
+        if (this.defaultApplicationRequest === request$) {
+          this.defaultApplicationRequest = null;
+        }
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    this.defaultApplicationRequest = request$;
+    return request$;
+  }
+
+  private normalizeRoute(route: string): string {
+    return route.replace(/^\/+|\/+$/g, '');
+  }
+
+  private normalizeMetadata(
+    value: unknown,
+    appId: string,
+  ): ApplicationConfiguration['application'] {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error(`Configuration for "${appId}" is missing application metadata.`);
+    }
+    const record = value as Record<string, unknown>;
+    const showInLauncher = record['showInLauncher'];
+    if (showInLauncher !== undefined && typeof showInLauncher !== 'boolean') {
+      throw new Error(`Configuration field "application.showInLauncher" in "${appId}" must be a boolean.`);
+    }
+    return {
+      name: this.readOptionalString(record['name'], 'application.name', appId),
+      icon: this.readOptionalString(record['icon'], 'application.icon', appId),
+      description: this.readOptionalString(
+        record['description'],
+        'application.description',
+        appId,
+      ),
+      showInLauncher,
+    };
+  }
+
+  private normalizeLayout(
+    value: unknown,
+    appId: string,
+  ): ApplicationConfiguration['layout'] {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error(`Configuration for "${appId}" is missing layout settings.`);
+    }
+    const type = (value as Record<string, unknown>)['type'];
+    if (type !== 'sidebar' && type !== 'topbar') {
+      throw new Error(`Configuration for "${appId}" has an unsupported layout type.`);
+    }
+    return { type };
+  }
+
+  private normalizeNavigation(value: unknown, appId: string): NavigationItem[] {
+    if (!Array.isArray(value) || value.length === 0) {
+      throw new Error(`Configuration for "${appId}" must include navigation items.`);
+    }
+    return value.map((item, index) => this.normalizeNavigationItem(item, appId, index));
+  }
+
+  private normalizeNavigationItem(
+    value: unknown,
+    appId: string,
+    index: number,
+  ): NavigationItem {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error(`Navigation item ${index + 1} in "${appId}" is invalid.`);
+    }
+
+    const record = value as Record<string, unknown>;
+    const id = this.readRequiredString(record['id'], 'id', appId);
+    const label = this.readRequiredString(record['label'], 'label', appId);
+    const route = this.readRequiredString(record['route'], 'route', appId);
+    const pageType = this.readRequiredString(record['pageType'], 'pageType', appId);
+    const roles = record['roles'];
+    const children = record['children'];
+    const visible = record['visible'];
+
+    if (route.startsWith('/') || route.split('/').some((part) => part === '..')) {
+      throw new Error(`Navigation route "${route}" in "${appId}" must be relative.`);
+    }
+    if (roles !== undefined && (!Array.isArray(roles) || !roles.every((role) => typeof role === 'string'))) {
+      throw new Error(`Navigation roles for "${id}" in "${appId}" must be strings.`);
+    }
+    if (children !== undefined && !Array.isArray(children)) {
+      throw new Error(`Navigation children for "${id}" in "${appId}" must be an array.`);
+    }
+    if (visible !== undefined && typeof visible !== 'boolean') {
+      throw new Error(`Navigation visibility for "${id}" in "${appId}" must be a boolean.`);
+    }
+
+    return {
+      id,
+      label,
+      route,
+      pageType,
+      icon: this.readOptionalString(record['icon'], 'icon', appId),
+      visible: visible === undefined ? true : visible,
+      roles: roles as string[] | undefined,
+      title: this.readOptionalString(record['title'], 'title', appId),
+      description: this.readOptionalString(record['description'], 'description', appId),
+      children: children?.map((child, childIndex) =>
+        this.normalizeNavigationItem(child, appId, childIndex),
+      ),
+    };
+  }
+
+  private readRequiredString(value: unknown, field: string, appId: string): string {
+    if (typeof value !== 'string' || !value.trim()) {
+      throw new Error(`Configuration field "${field}" in "${appId}" must be a non-empty string.`);
+    }
+    return value.trim();
+  }
+
+  private readOptionalString(
+    value: unknown,
+    field: string,
+    appId: string,
+  ): string | undefined {
+    if (value === undefined || value === null) {
+      return undefined;
+    }
+    if (typeof value !== 'string') {
+      throw new Error(`Configuration field "${field}" in "${appId}" must be a string.`);
+    }
+    return value.trim();
   }
 }

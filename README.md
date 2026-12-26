@@ -127,3 +127,22 @@ Or on GitHub, open the repository's **Tags** / **Releases** section.
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+
+## Configuration-driven navigation
+
+The console loads each application's UI configuration from its
+`{app_id}/ui-config.json` file in the configured UI configuration repository,
+through the existing `/api/configurations/...` API endpoints. The authenticated
+user's home page starts with `GET /applications`, which returns only
+applications accessible to that user; opening a card uses the application's
+configured default landing page and navigation. The database remains the
+source for application registration and user assignments, not UI configuration.
+
+Navigation routes are relative to their application and can contain nested
+items. Each item declares a `pageType` supported by the controlled page
+renderer, and optional `roles` and `visible` fields control navigation and
+page visibility. Backend application-access checks and administrator-only API
+dependencies remain authoritative for data access and management operations.
+The backend contains no per-application UI definitions. Register applications
+and assignments in the existing platform database, and manage the corresponding
+`ui-config.json` files in the UI configuration repository.

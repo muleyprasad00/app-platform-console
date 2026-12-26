@@ -22,10 +22,10 @@ Authorization: Bearer <access_token>
 | GET | `/applications` | None | List accessible applications |
 | POST | `/applications` | Application object | Create application (Admin only) |
 | GET | `/applications/{app_id}` | None | Get application details |
+| GET | `/applications/{app_id}/config` | None | Read `ui-config.json` from the configured GitHub repository (application access required) |
+| PUT | `/applications/{app_id}/config` | `{"config": {...}}` | Create or update `ui-config.json` in the configured repository (Admin only) |
 | PUT | `/applications/{app_id}` | Application fields | Update application (Admin only) |
 | DELETE | `/applications/{app_id}` | None | Delete application (Admin only) |
-| GET | `/applications/{app_id}/config` | None | Read saved configuration |
-| PUT | `/applications/{app_id}/config` | `{"config":{"theme":"dark"}}` | Save configuration |
 
 **Create application example:**
 
@@ -39,12 +39,9 @@ Authorization: Bearer <access_token>
 }
 ```
 
-`launch_url` is optional and, when provided, must be an HTTP or HTTPS URL. Accessible applications returned by `GET /applications` include this value for users to launch from their home screen.
+`launch_url` is optional and, when provided, must be an HTTP or HTTPS URL. The console uses application IDs to open each application's configured in-console route.
 
-**Configuration rules:**
-- Configuration must be a valid JSON object.
-- Configuration is versioned automatically.
-- The default application cannot be deleted.
+The applications table remains the source for application registration, active/default status, and user assignment. The `/applications/{app_id}/config` endpoint reads and updates that application's `ui-config.json` in the configured UI configuration GitHub repository; UI metadata and layout are not stored in the database.
 
 ## 3. Users
 
@@ -120,10 +117,10 @@ Authorization: Bearer <access_token>
 
 | Method | Endpoint | Parameters / Request Body | Description |
 |---|---|---|---|
-| GET | `/api/configurations/applications` | `?branch=development` | List application folders |
-| GET | `/api/configurations/applications/{application}/files` | `?branch=development` | List JSON files |
-| GET | `/api/configurations/applications/{application}/files/{filename}` | `?branch=development` | Read JSON file |
-| PUT | `/api/configurations/applications/{application}/files/{filename}` | Save object | Save JSON file |
+| GET | `/api/configurations/applications` | `?branch=development` | List application folders (Admin) |
+| GET | `/api/configurations/applications/{application}/files` | `?branch=development` | List JSON files (Admin) |
+| GET | `/api/configurations/applications/{application}/files/{filename}` | `?branch=development` | Read JSON file (authenticated, application access required) |
+| PUT | `/api/configurations/applications/{application}/files/{filename}` | Save object | Save JSON file (Admin) |
 
 **Save configuration file example:**
 
@@ -148,6 +145,39 @@ Authorization: Bearer <access_token>
 - Admin users can access all applications.
 - Every active user can access the default application.
 - Other applications require explicit assignment or admin access.
+- Application cards start with the results of `GET /applications`; display metadata, navigation, and layout are read from each application's `ui-config.json` file in the UI configuration repository.
+- Admin navigation is read from the configured default application's file; the frontend does not define menu labels or routes.
+
+## 8. Application Configuration Contract
+
+Store one `ui-config.json` file in each application's root folder in the configured UI configuration GitHub repository. For example, `platform-administration/ui-config.json` and `construction-management/ui-config.json`. The existing `/api/configurations/...` endpoints read and write these files; the API does not contain application-specific UI definitions. The console expects this shape:
+
+```json
+{
+  "application": {
+    "name": "Application display name",
+    "icon": "construction",
+    "description": "Application description.",
+    "showInLauncher": true
+  },
+  "layout": { "type": "sidebar" },
+  "defaultLandingPage": "home",
+  "navigation": [
+    {
+      "id": "home",
+      "label": "Home",
+      "route": "home",
+      "icon": "dashboard",
+      "pageType": "content",
+      "roles": ["admin", "user"],
+      "title": "Home",
+      "description": "Application workspace."
+    }
+  ]
+}
+```
+
+Navigation routes are relative to their application and may be nested using `children`. `pageType` must match a renderer in the frontend's controlled page registry; unsupported types are rejected visibly. `roles` and `visible` control menu/page visibility, while backend APIs independently enforce application assignments and admin-only operations.
 
 ### Error Handling
 
@@ -157,14 +187,14 @@ Authorization: Bearer <access_token>
 | 403 | Authenticated user does not have permission |
 | 422 | Invalid request data or configuration |
 
-## 8. Environment & Security
+## 9. Environment & Security
 
 - Keep database passwords, GitHub tokens, and other secrets in server-side environment variables.
 - Never expose `.env` values through API responses.
 - Never commit `.env` files to GitHub.
 - Commit only `.env.example` with placeholder values.
 - Never store passwords in plain text.
-- Protect admin-only APIs with server-side role validation.
+- Protect admin-only APIs with server-side role validation, including configuration writes and GitHub management.
 - Validate application configuration before saving it.
 
 ---

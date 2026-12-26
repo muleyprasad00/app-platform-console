@@ -32,13 +32,13 @@ export class GitHubService {
     return this.http.post<GitHubBranch>(`${this.baseUrl}/branches`, payload);
   }
 
-  getConfigApplications(branch: string): Observable<string[]> {
-    const params = new HttpParams().set('branch', branch);
+  getConfigApplications(branch?: string): Observable<string[]> {
+    const params = branch ? new HttpParams().set('branch', branch) : new HttpParams();
     return this.http.get<string[]>(`${this.configBaseUrl}/applications`, { params });
   }
 
-  getConfigFiles(application: string, branch: string): Observable<string[]> {
-    const params = new HttpParams().set('branch', branch);
+  getConfigFiles(application: string, branch?: string): Observable<string[]> {
+    const params = branch ? new HttpParams().set('branch', branch) : new HttpParams();
     return this.http.get<string[]>(
       `${this.configBaseUrl}/applications/${encodeURIComponent(application)}/files`,
       { params },
@@ -48,9 +48,9 @@ export class GitHubService {
   getConfigFile(
     application: string,
     filename: string,
-    branch: string,
+    branch?: string,
   ): Observable<GitHubConfigFileResponse> {
-    const params = new HttpParams().set('branch', branch);
+    const params = branch ? new HttpParams().set('branch', branch) : new HttpParams();
     return this.http.get<GitHubConfigFileResponse>(
       `${this.configBaseUrl}/applications/${encodeURIComponent(application)}/files/${encodeURIComponent(filename)}`,
       { params },

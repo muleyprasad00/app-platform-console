@@ -7,6 +7,14 @@ export interface ApplicationItem {
   is_default: boolean;
 }
 
+export interface ApplicationConfigResponse {
+  application_id: string;
+  config: Record<string, unknown>;
+  sha?: string | null;
+  operation?: 'created' | 'updated';
+  commit_sha?: string | null;
+}
+
 export interface ApplicationCreatePayload {
   app_id: string;
   name: string;
@@ -59,13 +67,6 @@ export interface DatabaseHealthResponse {
   database: string;
 }
 
-export interface ConfigResponse {
-  application_id: string;
-  config: Record<string, unknown>;
-  version: number;
-  updated_at: string | null;
-}
-
 export interface GitHubRepository {
   id: number;
   name: string;
@@ -98,7 +99,7 @@ export interface GitHubConfigFileResponse {
 }
 
 export interface GitHubConfigWritePayload {
-  branch: string;
+  branch?: string;
   content: Record<string, unknown>;
   message: string;
 }

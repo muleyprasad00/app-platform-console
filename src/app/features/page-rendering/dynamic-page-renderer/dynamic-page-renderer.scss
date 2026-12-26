@@ -1,0 +1,14 @@
+:host {
+  display: block;
+}
+
+.empty-state {
+  padding: 2rem;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.error-state {
+  color: #b91c1c;
+}
