@@ -94,23 +94,23 @@ Deployment is automated via [`.github/workflows/deploy.yml`](.github/workflows/d
 
 #### Automatic deployment and manual runs
 
-- Every push to the `main` branch automatically triggers the workflow:
+- Every push to the `main` branch triggers the workflow. Deployment proceeds only when `package.json` has a version that does not already have a matching Git tag:
   1. Validates that the Docker image builds cleanly with Docker Buildx.
   2. Installs dependencies with `npm ci` and builds Angular for production using `/<repository-name>/` as the base href.
   3. Copies `index.html` to `404.html` to support Angular client-side routing on GitHub Pages refresh.
   4. Deploys the static output to GitHub Pages.
-  5. Automatically bumps the package/UI patch version during the build and creates/pushes the matching tag only after GitHub Pages deployment succeeds.
+  5. Creates and pushes the matching tag only after GitHub Pages deployment succeeds.
 - You can also trigger a deployment manually from **Actions → Deploy Angular App → Run workflow**.
 - Concurrency is configured to prevent overlapping deployments.
 
 #### Semantic version tagging
 
-The deployment workflow automatically increments the patch version in `package.json` and updates `src/environments/build-version.ts` for the build. Existing Git tags are used as the source for the next patch version. The workflow creates an annotated tag only after deployment succeeds, so a failed build or deployment does not receive a release tag. For example:
+Update the version in `package.json` (and commit the change) to request a deployment. The build syncs that manually selected version to `package-lock.json` and `src/environments/build-version.ts`. A matching `v<version>` tag is created only after deployment succeeds; a version that already has a tag is not deployed again. For example:
 
-- Latest tag `v1.0.8` produces deployed version `1.0.9` and tag `v1.0.9`
-- Next successful deployment produces `1.0.10` and `v1.0.10`
+- Updating the package version to `1.0.10` deploys version `1.0.10` and then creates tag `v1.0.10`
+- Updating code without changing to an unreleased package version does not deploy
 
-Duplicate tag creation is prevented.
+Failed builds or deployments do not receive a release tag.
 
 #### Verify deployment tags
 

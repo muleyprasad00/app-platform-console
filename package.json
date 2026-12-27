@@ -1,10 +1,11 @@
 {
   "name": "app-platform-console",
-  "version": "1.0.9",
+  "version": "1.0.11",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "bump:build-version": "node scripts/bump-build-version.js",
+    "sync:build-version": "node scripts/sync-build-version.js",
+    "prebuild": "npm run sync:build-version",
     "build": "ng build",
     "create:build-tag": "node scripts/create-build-tag.js",
     "watch": "ng build --watch --configuration development",

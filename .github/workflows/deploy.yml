@@ -24,14 +24,13 @@ env:
   DOCKER_IMAGE_NAME: ${{ vars.DOCKER_IMAGE_NAME || 'app-platform-console' }}
 
 jobs:
-  # Step 1: Validate Docker build and prepare the GitHub Pages artifact
-  build:
-    name: Build & Validate
+  # Only deploy when package.json introduces a version that has not been released yet.
+  check-version:
+    name: Check Release Version
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     outputs:
-      version: ${{ steps.bump.outputs.version }}
+      version: ${{ steps.check.outputs.version }}
+      deploy: ${{ steps.check.outputs.deploy }}
 
     steps:
       - name: Checkout repository with tags
@@ -39,18 +38,33 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check package version
+        id: check
+        run: node scripts/check-release-version.js
+
+  # Step 1: Validate Docker build and prepare the GitHub Pages artifact
+  build:
+    name: Build & Validate
+    needs: check-version
+    if: needs.check-version.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ needs.check-version.outputs.version }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
-      - name: Bump build version
-        id: bump
-        run: |
-          npm run bump:build-version
-          VERSION=$(node -e "console.log(require('./package.json').version)")
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+      - name: Sync UI and lockfile version
+        run: npm run sync:build-version
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -110,7 +124,8 @@ jobs:
   # Step 3: Create the tag only after deployment succeeds
   tag:
     name: Create Deployment Tag
-    needs: [build, deploy]
+    needs: [check-version, build, deploy]
+    if: needs.check-version.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
