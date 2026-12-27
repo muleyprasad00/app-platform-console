@@ -98,9 +98,44 @@
     padding: 0 1rem;
   }
 
+  .header-left {
+    min-width: 0;
+  }
+
+  .page-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .menu-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .header {
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+  }
+
+  .header-left,
+  .header-right {
+    gap: 0.5rem;
+  }
+
+  .page-title {
+    max-width: 42vw;
+    font-size: 1rem;
+  }
+
+  .user-name {
+    display: none;
+  }
+
+  .logout-btn {
+    padding: 0.375rem 0.5rem;
   }
 }

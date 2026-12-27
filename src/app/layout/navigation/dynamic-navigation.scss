@@ -52,6 +52,7 @@
   border-radius: 6px;
   color: #cbd5e1;
   font-size: 0.875rem;
+  white-space: nowrap;
   text-decoration: none;
 
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -64,6 +65,21 @@
   &.active {
     background-color: var(--color-primary);
     color: #ffffff;
+  }
+}
+
+@media (max-width: 768px) {
+  .navigation-list.topbar {
+    align-items: stretch;
+    gap: 0.125rem;
+  }
+
+  .navigation-list.topbar > .navigation-item {
+    min-width: 0;
+  }
+
+  .navigation-list.topbar > .navigation-item > .navigation-link {
+    min-height: 2.75rem;
   }
 }
 

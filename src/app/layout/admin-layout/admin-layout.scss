@@ -44,3 +44,9 @@
     z-index: 15;
   }
 }
+
+@media (max-width: 480px) {
+  .content {
+    padding: 0.75rem;
+  }
+}

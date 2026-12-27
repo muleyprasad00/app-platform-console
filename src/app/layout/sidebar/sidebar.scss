@@ -150,13 +150,13 @@
 @media (max-width: 768px) {
   :host,
   :host(.sidebar-collapsed) {
-    width: var(--sidebar-width);
-    flex-basis: var(--sidebar-width);
+    width: 0;
+    flex: 0 0 0;
   }
 
   :host(.topbar-layout-host) {
     width: 100%;
-    flex-basis: 100%;
+    flex: 0 0 100%;
   }
 
   .sidebar {

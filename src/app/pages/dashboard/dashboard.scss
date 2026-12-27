@@ -205,3 +205,49 @@
     border-color: var(--color-primary);
   }
 }
+
+@media (max-width: 640px) {
+  .dashboard {
+    gap: 1.25rem;
+  }
+
+  .page-header,
+  .section-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .page-header .refresh-btn,
+  .section-header .refresh-btn {
+    width: 100%;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .stat-card {
+    min-width: 0;
+    padding: 0.875rem;
+  }
+
+  .stat-value {
+    font-size: 1.5rem;
+  }
+
+  .stat-value-sm {
+    font-size: 0.875rem;
+  }
+
+  .health-grid,
+  .links-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 380px) {
+  .stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -222,3 +222,29 @@
   color: var(--color-text-muted);
   font-size: 0.9rem;
 }
+
+@media (max-width: 640px) {
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .header-actions,
+  .form-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .header-actions .btn,
+  .form-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .form-card {
+    padding: 1rem;
+  }
+
+  .data-table {
+    min-width: 540px;
+  }
+}
