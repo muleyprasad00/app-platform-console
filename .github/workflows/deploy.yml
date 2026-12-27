@@ -29,7 +29,7 @@ jobs:
     name: Build & Validate
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -61,10 +61,17 @@ jobs:
       - name: Run Configuration tab regression tests
         run: npm test -- --include src/app/pages/configuration/configuration.spec.ts --watch=false --isolate=false
 
+      - name: Configure Git identity for build tags
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
       # Build Angular with the repository name as base href for GitHub Pages
-      - name: Build Angular for GitHub Pages
+      - name: Build Angular for GitHub Pages and create build tag
         env:
           BASE_HREF: /${{ vars.PAGES_BASE_HREF || github.event.repository.name }}/
+          CREATE_BUILD_TAG: "true"
+          CREATE_BUILD_TAG_PUSH: "true"
         run: npx ng build --configuration production --base-href "${BASE_HREF}"
 
       # Fallback page so client-side Angular routes work on direct refresh in GitHub Pages
@@ -95,51 +102,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-
-  # Step 3: Create and push the next semantic version tag only after deployment succeeds
-  tag:
-    name: Create Deployment Tag
-    needs: deploy
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
-    steps:
-      - name: Checkout repository with full history
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Calculate, create, and push next version tag
-        run: |
-          # Fetch all existing tags before determining the next version
-          git fetch --tags --force
-
-          # Find the latest semantic version tag (vMAJOR.MINOR.PATCH)
-          LATEST_TAG=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
-
-          if [ -z "$LATEST_TAG" ]; then
-            NEXT_TAG="v1.0.0"
-          else
-            VERSION="${LATEST_TAG#v}"
-            MAJOR=$(echo "$VERSION" | cut -d. -f1)
-            MINOR=$(echo "$VERSION" | cut -d. -f2)
-            PATCH=$(echo "$VERSION" | cut -d. -f3)
-            NEXT_PATCH=$((PATCH + 1))
-            NEXT_TAG="v${MAJOR}.${MINOR}.${NEXT_PATCH}"
-          fi
-
-          # Prevent duplicate tags
-          if git rev-parse -q --verify "refs/tags/${NEXT_TAG}" >/dev/null; then
-            echo "Error: Tag ${NEXT_TAG} already exists."
-            exit 1
-          fi
-
-          # Configure Git identity as github-actions[bot]
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          # Create annotated tag and push to origin
-          git tag -a "$NEXT_TAG" -m "Release $NEXT_TAG (GitHub Pages deployment)"
-          git push origin "$NEXT_TAG"
-          echo "Created and pushed deployment tag: $NEXT_TAG"

@@ -7,13 +7,19 @@
     <div class="header-actions">
       @if (dirty()) { <span class="unsaved">Unsaved changes</span> }
       @if (successMessage()) { <span class="success">{{ successMessage() }}</span> }
-      <button type="button" class="btn" (click)="back()">Back</button>
-      <button type="button" class="btn" (click)="reset()" [disabled]="!dirty()">Reset</button>
-      <button type="button" class="btn btn-primary" (click)="openSaveDialog()" [disabled]="!dirty() || saving()">Save &amp; Apply</button>
+      @if (viewMode() === 'configure') {
+        <button type="button" class="btn" (click)="back()">Back</button>
+        <button type="button" class="btn" (click)="reset()" [disabled]="!dirty()">Reset</button>
+        <button type="button" class="btn btn-primary" (click)="enterPreview()">Preview</button>
+      } @else {
+        <button type="button" class="btn" (click)="enterConfigure()">Edit configuration</button>
+        <button type="button" class="btn btn-primary" (click)="openSaveDialog()" [disabled]="!dirty() || saving()">Save &amp; Apply</button>
+      }
     </div>
   </header>
 
-  <div class="studio-body">
+  <div class="studio-body" [class.preview-mode]="viewMode() === 'preview'">
+    @if (viewMode() === 'configure') {
     <aside class="config-panel">
       <details open>
         <summary>Column Definitions</summary>
@@ -107,7 +113,7 @@
         <label class="checkbox"><input type="checkbox" [ngModel]="getOption('animateRows')" (ngModelChange)="updateOption('animateRows', $event)" /> Animate rows</label>
       </details>
     </aside>
-
+    } @else {
     <main class="preview-panel">
       <div class="preview-label">Preview mode</div>
       @if (rowData().length) {
@@ -116,6 +122,7 @@
         <div class="empty-state">No mock data source is registered for "{{ working().dataSource }}".</div>
       }
     </main>
+    }
   </div>
 
   @if (showAddColumnModal()) {

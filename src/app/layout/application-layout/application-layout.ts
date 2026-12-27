@@ -10,10 +10,11 @@ import { extractApiError } from '../../core/utils/api-error.util';
 import { AlertMessage } from '../../shared/alert-message/alert-message';
 import { Header } from '../header/header';
 import { Sidebar } from '../sidebar/sidebar';
+import { Footer } from '../footer/footer';
 
 @Component({
   selector: 'app-application-layout',
-  imports: [RouterOutlet, Sidebar, Header, AlertMessage],
+  imports: [RouterOutlet, Sidebar, Header, Footer, AlertMessage],
   templateUrl: './application-layout.html',
   styleUrl: '../admin-layout/admin-layout.scss',
 })

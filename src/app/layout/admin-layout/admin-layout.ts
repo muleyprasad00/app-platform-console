@@ -11,10 +11,11 @@ import { AuthService } from '../../core/services/auth.service';
 import { AlertMessage } from '../../shared/alert-message/alert-message';
 import { Header } from '../header/header';
 import { Sidebar } from '../sidebar/sidebar';
+import { Footer } from '../footer/footer';
 
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, Sidebar, Header, AlertMessage],
+  imports: [RouterOutlet, Sidebar, Header, Footer, AlertMessage],
   templateUrl: './admin-layout.html',
   styleUrl: './admin-layout.scss',
 })

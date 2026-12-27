@@ -99,19 +99,19 @@ Deployment is automated via [`.github/workflows/deploy.yml`](.github/workflows/d
   2. Installs dependencies with `npm ci` and builds Angular for production using `/<repository-name>/` as the base href.
   3. Copies `index.html` to `404.html` to support Angular client-side routing on GitHub Pages refresh.
   4. Deploys the static output to GitHub Pages.
-  5. Creates and pushes the next semantic version tag only after deployment succeeds.
+  5. Bumps `package.json` and the compiled UI version, creates the matching build tag, and pushes it after the production build succeeds.
 - You can also trigger a deployment manually from **Actions → Deploy Angular App → Run workflow**.
 - Concurrency is configured to prevent overlapping deployments.
 
 #### Semantic version tagging
 
-After each successful deployment, the workflow pushes a new annotated Git tag using `github-actions[bot]`:
+Every successful build increments the patch version in `package.json`, updates `src/environments/build-version.ts`, and creates an annotated Git tag using `github-actions[bot]`:
 
-- First deployment: `v1.0.0`
-- Next deployment: `v1.0.1`
-- Subsequent deployments: patch version increments automatically (`v1.0.2`, `v1.0.3`, ...)
+- First build: `v0.0.1`
+- Next build: `v0.0.2`
+- Subsequent builds continue patch version increments (`v0.0.3`, `v0.0.4`, ...)
 
-Existing tags are fetched before computing the next version, and duplicate tag creation is prevented.
+Duplicate tag creation is prevented. Set `CREATE_BUILD_TAG=true` to create tags and `CREATE_BUILD_TAG_PUSH=true` to push them.
 
 #### Verify deployment tags
 

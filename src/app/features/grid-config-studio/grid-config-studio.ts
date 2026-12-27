@@ -36,6 +36,7 @@ export class GridConfigStudio implements OnInit {
   readonly saveMode = signal<'existing' | 'new' | null>(null);
   readonly newBranchCreated = signal(false);
   readonly showAddColumnModal = signal(false);
+  readonly viewMode = signal<'configure' | 'preview'>('configure');
   readonly newColumnField = signal('');
   readonly newColumnHeader = signal('');
   readonly branches = signal<GitHubBranch[]>([]);
@@ -62,6 +63,14 @@ export class GridConfigStudio implements OnInit {
     const original = this.cloneGrid(this.originalGrid());
     this.original.set(original);
     this.working.set(this.cloneGrid(original));
+  }
+
+  enterPreview(): void {
+    this.viewMode.set('preview');
+  }
+
+  enterConfigure(): void {
+    this.viewMode.set('configure');
   }
 
   back(): void {
