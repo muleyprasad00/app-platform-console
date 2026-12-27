@@ -4,10 +4,9 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "prebuild": "node scripts/bump-build-version.js",
+    "bump:build-version": "node scripts/bump-build-version.js",
     "build": "ng build",
-    "postbuild": "node scripts/create-build-tag.js",
-    "prewatch": "node scripts/bump-build-version.js",
+    "create:build-tag": "node scripts/create-build-tag.js",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },

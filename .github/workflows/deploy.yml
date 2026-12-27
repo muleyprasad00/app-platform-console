@@ -29,13 +29,27 @@ jobs:
     name: Build & Validate
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
 
     steps:
       - name: Checkout repository with tags
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Bump build version
+        id: bump
+        run: |
+          npm run bump:build-version
+          echo "version=$(node -p \"require('./package.json').version\")" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -51,29 +65,16 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
       - name: Install dependencies
         run: npm ci
 
       - name: Run Configuration tab regression tests
         run: npm test -- --include src/app/pages/configuration/configuration.spec.ts --watch=false --isolate=false
 
-      - name: Configure Git identity for build tags
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
       # Build Angular with the repository name as base href for GitHub Pages
-      - name: Build Angular for GitHub Pages and create build tag
+      - name: Build Angular for GitHub Pages
         env:
           BASE_HREF: /${{ vars.PAGES_BASE_HREF || github.event.repository.name }}/
-          CREATE_BUILD_TAG: "true"
-          CREATE_BUILD_TAG_PUSH: "true"
         run: npm run build -- --configuration production --base-href "${BASE_HREF}"
 
       # Fallback page so client-side Angular routes work on direct refresh in GitHub Pages
@@ -104,3 +105,28 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  # Step 3: Create the tag only after deployment succeeds
+  tag:
+    name: Create Deployment Tag
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository with tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Create and push deployed build tag
+        env:
+          BUILD_VERSION: ${{ needs.build.outputs.version }}
+          CREATE_BUILD_TAG_PUSH: "true"
+        run: npm run create:build-tag

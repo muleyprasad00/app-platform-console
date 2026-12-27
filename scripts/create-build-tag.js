@@ -22,7 +22,8 @@ try {
 }
 
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-const tag = `v${packageJson.version}`;
+const version = process.env.BUILD_VERSION || packageJson.version;
+const tag = `v${version}`;
 
 if (!fs.existsSync(path.join(root, '.git'))) {
   console.log('Build tag skipped because this is not a Git checkout.');

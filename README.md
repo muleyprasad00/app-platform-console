@@ -99,18 +99,18 @@ Deployment is automated via [`.github/workflows/deploy.yml`](.github/workflows/d
   2. Installs dependencies with `npm ci` and builds Angular for production using `/<repository-name>/` as the base href.
   3. Copies `index.html` to `404.html` to support Angular client-side routing on GitHub Pages refresh.
   4. Deploys the static output to GitHub Pages.
-  5. Automatically bumps the package/UI patch version, creates the matching build tag, and pushes it after the production build succeeds.
+  5. Automatically bumps the package/UI patch version during the build and creates/pushes the matching tag only after GitHub Pages deployment succeeds.
 - You can also trigger a deployment manually from **Actions → Deploy Angular App → Run workflow**.
 - Concurrency is configured to prevent overlapping deployments.
 
 #### Semantic version tagging
 
-Every build automatically increments the patch version in `package.json`, updates `src/environments/build-version.ts`, and creates an annotated Git tag matching that version. Existing Git tags are used as the source for the next patch version. For example:
+The deployment workflow automatically increments the patch version in `package.json` and updates `src/environments/build-version.ts` for the build. Existing Git tags are used as the source for the next patch version. The workflow creates an annotated tag only after deployment succeeds, so a failed build or deployment does not receive a release tag. For example:
 
-- Latest tag `v1.0.8` produces version and tag `v1.0.9`
-- Next build produces `v1.0.10`
+- Latest tag `v1.0.8` produces deployed version `1.0.9` and tag `v1.0.9`
+- Next successful deployment produces `1.0.10` and `v1.0.10`
 
-Duplicate tag creation is prevented. Set `CREATE_BUILD_TAG_PUSH=true` to push tags to the remote.
+Duplicate tag creation is prevented.
 
 #### Verify deployment tags
 
