@@ -180,6 +180,20 @@ Store one `config.json` file in each application's root folder in the configured
 
 Navigation routes are relative to their application and may be nested using `children`. `pageType` must match a renderer in the frontend's controlled page registry; unsupported types are rejected visibly. `roles` and `visible` control menu/page visibility, while backend APIs independently enforce application assignments and admin-only operations.
 
+## 9. AI Grid Configurator
+
+| Method | Endpoint | Request Body | Description |
+|---|---|---|---|
+| POST | `/ai/grid-configurator/chat` | `{"message":"...","current_config":{...},"conversation_history":[]}` | Return an AI-proposed grid configuration update for the temporary preview; does not save it |
+
+The request requires authentication. `current_config` uses the grid shape
+`{"dataSource":"...","columnDefs":[...],"options":{...}}`. Conversation history
+contains user and assistant messages from the current editing session. The
+response contains `message`, a validated `updated_config`, and a `changes` list.
+The AI may modify grid-level settings in `options` as well as individual column
+definitions. Apply changes separately through the existing configuration save
+flow.
+
 ### Error Handling
 
 | Status Code | Meaning |
@@ -188,9 +202,10 @@ Navigation routes are relative to their application and may be nested using `chi
 | 403 | Authenticated user does not have permission |
 | 422 | Invalid request data or configuration |
 
-## 9. Environment & Security
+## 10. Environment & Security
 
 - Keep database passwords, GitHub tokens, and other secrets in server-side environment variables.
+- Set `GEMINI_API_KEY` in the FastAPI environment to enable the AI grid configurator. Do not expose it to the Angular application.
 - Never expose `.env` values through API responses.
 - Never commit `.env` files to GitHub.
 - Commit only `.env.example` with placeholder values.

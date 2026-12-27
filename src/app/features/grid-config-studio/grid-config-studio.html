@@ -9,11 +9,20 @@
       @if (successMessage()) { <span class="success">{{ successMessage() }}</span> }
       @if (viewMode() === 'configure') {
         <button type="button" class="btn" (click)="back()">Back</button>
-        <button type="button" class="btn" (click)="reset()" [disabled]="!dirty()">Reset</button>
+        <button type="button" class="btn" (click)="reset()" [disabled]="chatLoading()">Reset</button>
+        <button type="button" class="btn" (click)="enterAiChat()">Ask AI</button>
         <button type="button" class="btn btn-primary" (click)="enterPreview()">Preview</button>
+      } @else if (viewMode() === 'ai') {
+        <button type="button" class="btn" (click)="enterConfigure()" [disabled]="chatLoading()">Edit configuration</button>
+        <button type="button" class="btn" (click)="enterPreview()" [disabled]="chatLoading()">Preview</button>
+        <button type="button" class="btn" (click)="reset()" [disabled]="chatLoading()">Reset</button>
+        <button type="button" class="btn" (click)="discardTemporaryChanges()" [disabled]="!dirty() || chatLoading()">Discard Changes</button>
+        <button type="button" class="btn btn-primary" (click)="openSaveDialog()" [disabled]="!dirty() || saving() || chatLoading()">Apply Changes</button>
       } @else {
-        <button type="button" class="btn" (click)="enterConfigure()">Edit configuration</button>
-        <button type="button" class="btn btn-primary" (click)="openSaveDialog()" [disabled]="!dirty() || saving()">Save &amp; Apply</button>
+        <button type="button" class="btn" (click)="enterConfigure()" [disabled]="chatLoading()">Edit configuration</button>
+        <button type="button" class="btn" (click)="enterAiChat()" [disabled]="chatLoading()">Ask AI</button>
+        <button type="button" class="btn" (click)="reset()" [disabled]="chatLoading()">Reset</button>
+        <button type="button" class="btn btn-primary" (click)="openSaveDialog()" [disabled]="!dirty() || saving() || chatLoading()">Save &amp; Apply</button>
       }
     </div>
   </header>
@@ -24,7 +33,7 @@
       <details open>
         <summary>Column Definitions</summary>
         <div class="section-actions"><button type="button" class="btn small" (click)="openAddColumnModal()">Add column</button></div>
-        @for (column of working().columnDefs; track $index; let i = $index) {
+        @for (column of temporaryConfig().columnDefs; track $index; let i = $index) {
           <details class="column-card" (dragover)="$event.preventDefault()" (drop)="dropColumn($event, i)">
             <summary>
               <span class="column-title">{{ getColumnValue(column, 'headerName') || getColumnValue(column, 'field') || 'Untitled column' }}</span>
@@ -113,15 +122,70 @@
         <label class="checkbox"><input type="checkbox" [ngModel]="getOption('animateRows')" (ngModelChange)="updateOption('animateRows', $event)" /> Animate rows</label>
       </details>
     </aside>
-    } @else {
+    } @else if (viewMode() === 'preview') {
     <main class="preview-panel">
       <div class="preview-label">Preview mode</div>
       @if (rowData().length) {
-        <app-data-grid [columnDefs]="working().columnDefs" [rowData]="rowData()" [gridOptions]="working().options ?? {}" />
+        @for (version of [previewVersion()]; track version) {
+          <app-data-grid [columnDefs]="temporaryConfig().columnDefs" [rowData]="rowData()" [gridOptions]="temporaryConfig().options ?? {}" />
+        }
       } @else {
-        <div class="empty-state">No mock data source is registered for "{{ working().dataSource }}".</div>
+        <div class="empty-state">No mock data source is registered for "{{ temporaryConfig().dataSource }}".</div>
       }
     </main>
+    } @else {
+      <div class="ai-preview-layout">
+        <main class="preview-panel">
+          <div class="preview-label">Live preview</div>
+          @if (rowData().length) {
+            @for (version of [previewVersion()]; track version) {
+              <app-data-grid [columnDefs]="temporaryConfig().columnDefs" [rowData]="rowData()" [gridOptions]="temporaryConfig().options ?? {}" />
+            }
+          } @else {
+            <div class="empty-state">No mock data source is registered for "{{ temporaryConfig().dataSource }}".</div>
+          }
+        </main>
+        <aside class="ai-chat-panel" aria-label="Ask AI about grid configuration">
+          <div class="chat-heading">
+            <strong>Ask AI</strong>
+            <span>Describe how you want this grid to work.</span>
+          </div>
+          <div class="chat-messages" aria-live="polite">
+            @if (!chatMessages().length) {
+              <p class="chat-empty">Try “Make the columns sortable and add pagination.”</p>
+            }
+            @for (item of chatMessages(); track $index) {
+              <article class="chat-message" [class.user-message]="item.role === 'user'">
+                <strong>{{ item.role === 'user' ? 'You' : 'AI' }}</strong>
+                <p>{{ item.content }}</p>
+                @if (item.changes?.length) {
+                  <ul>
+                    @for (change of item.changes; track $index) { <li>{{ change }}</li> }
+                  </ul>
+                }
+              </article>
+            }
+            @if (chatLoading()) {
+              <div class="chat-loading" role="status"><span class="loading-dot"></span>Updating the preview…</div>
+            }
+          </div>
+          @if (chatError()) { <div class="chat-error" role="alert">{{ chatError() }}</div> }
+          <form class="chat-composer" (submit)="$event.preventDefault(); sendChatMessage()">
+            <input
+              type="text"
+              aria-label="Message the AI assistant"
+              placeholder="Ask for a grid configuration change…"
+              [ngModel]="chatInput()"
+              (ngModelChange)="chatInput.set($event)"
+              name="message"
+              [disabled]="chatLoading()"
+            />
+            <button type="submit" class="btn btn-primary" [disabled]="chatLoading() || !chatInput().trim()">
+              {{ chatLoading() ? 'Waiting…' : 'Send' }}
+            </button>
+          </form>
+        </aside>
+      </div>
     }
   </div>
 
