@@ -4,9 +4,21 @@ const { execFileSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
 
-if (process.env.CREATE_BUILD_TAG !== 'true') {
-  console.log('Build tag creation is disabled. Set CREATE_BUILD_TAG=true to enable it.');
+if (process.env.CREATE_BUILD_TAG === 'false') {
+  console.log('Build tag creation is disabled by CREATE_BUILD_TAG=false.');
   process.exit(0);
+}
+
+try {
+  execFileSync('git', ['config', '--get', 'user.name'], { cwd: root, stdio: 'ignore' });
+} catch (_) {
+  execFileSync('git', ['config', 'user.name', 'App Platform Build'], { cwd: root, stdio: 'inherit' });
+}
+
+try {
+  execFileSync('git', ['config', '--get', 'user.email'], { cwd: root, stdio: 'ignore' });
+} catch (_) {
+  execFileSync('git', ['config', 'user.email', 'build@app-platform-console.local'], { cwd: root, stdio: 'inherit' });
 }
 
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));

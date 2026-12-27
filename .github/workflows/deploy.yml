@@ -32,8 +32,10 @@ jobs:
       contents: write
 
     steps:
-      - name: Checkout repository
+      - name: Checkout repository with tags
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -72,7 +74,7 @@ jobs:
           BASE_HREF: /${{ vars.PAGES_BASE_HREF || github.event.repository.name }}/
           CREATE_BUILD_TAG: "true"
           CREATE_BUILD_TAG_PUSH: "true"
-        run: npx ng build --configuration production --base-href "${BASE_HREF}"
+        run: npm run build -- --configuration production --base-href "${BASE_HREF}"
 
       # Fallback page so client-side Angular routes work on direct refresh in GitHub Pages
       - name: Configure SPA fallback for GitHub Pages
