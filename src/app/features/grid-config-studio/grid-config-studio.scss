@@ -50,14 +50,18 @@ label { display: flex; flex-direction: column; gap: .25rem; margin: .5rem 0; fon
   }
 
   .preview-panel {
-    flex: 0 0 min(52vh, 420px);
+    order: 1;
+    flex: 0 0 min(42vh, 360px);
     min-height: 280px;
   }
 
   .ai-chat-panel {
-    flex: 0 0 min(48vh, 380px);
+    order: -1;
+    flex: 0 0 min(50vh, 400px);
     min-height: 260px;
     padding: 0.65rem;
+    border-top: 0;
+    border-bottom: 1px solid var(--color-border);
   }
 
   .two-col {
