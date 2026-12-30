@@ -1,61 +1,40 @@
 name: Deploy Angular App
 
 on:
-  # Automatically deploy on pushes to main
-  push:
-    branches:
-      - main
-  # Allow manual deployment from the GitHub Actions tab
+  # Deploy only when explicitly started from the GitHub Actions tab.
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag, or commit to deploy
+        required: true
+        default: main
+        type: string
 
-# Minimum default permissions; elevated per job only where needed
+# Minimum default permissions; elevated per job only where needed.
 permissions:
   contents: read
 
-# Prevent overlapping deployments and preserve in-progress release tagging
+# Prevent overlapping deployments.
 concurrency:
   group: pages-deploy
   cancel-in-progress: false
 
-# Easy-to-change configuration (can also be overridden via GitHub repository variables)
 env:
   NODE_VERSION: ${{ vars.NODE_VERSION || '22' }}
   ANGULAR_OUTPUT_DIR: ${{ vars.ANGULAR_OUTPUT_DIR || 'dist/app-platform-console/browser' }}
-  DOCKER_IMAGE_NAME: ${{ vars.DOCKER_IMAGE_NAME || 'app-platform-console' }}
 
 jobs:
-  # Only deploy when package.json introduces a version that has not been released yet.
-  check-version:
-    name: Check Release Version
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.check.outputs.version }}
-      deploy: ${{ steps.check.outputs.deploy }}
-
-    steps:
-      - name: Checkout repository with tags
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Check package version
-        id: check
-        run: node scripts/check-release-version.js
-
-  # Step 1: Validate Docker build and prepare the GitHub Pages artifact
   build:
-    name: Build & Validate
-    needs: check-version
-    if: needs.check-version.outputs.deploy == 'true'
+    name: Build
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    outputs:
-      version: ${{ needs.check-version.outputs.version }}
 
     steps:
-      - name: Checkout repository
+      - name: Checkout requested ref
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -66,33 +45,17 @@ jobs:
       - name: Sync UI and lockfile version
         run: npm run sync:build-version
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      # Validate that the production Docker image builds cleanly
-      - name: Build and validate Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: false
-          load: false
-          tags: ${{ env.DOCKER_IMAGE_NAME }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
       - name: Install dependencies
         run: npm ci
 
       - name: Run Configuration tab regression tests
         run: npm test -- --include src/app/pages/configuration/configuration.spec.ts --watch=false --isolate=false
 
-      # Build Angular with the repository name as base href for GitHub Pages
       - name: Build Angular for GitHub Pages
         env:
           BASE_HREF: /${{ vars.PAGES_BASE_HREF || github.event.repository.name }}/
         run: npm run build -- --configuration production --base-href "${BASE_HREF}"
 
-      # Fallback page so client-side Angular routes work on direct refresh in GitHub Pages
       - name: Configure SPA fallback for GitHub Pages
         run: cp "${ANGULAR_OUTPUT_DIR}/index.html" "${ANGULAR_OUTPUT_DIR}/404.html"
 
@@ -104,7 +67,6 @@ jobs:
         with:
           path: ${{ env.ANGULAR_OUTPUT_DIR }}
 
-  # Step 2: Deploy the built static site to GitHub Pages
   deploy:
     name: Deploy to GitHub Pages
     needs: build
@@ -120,29 +82,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-
-  # Step 3: Create the tag only after deployment succeeds
-  tag:
-    name: Create Deployment Tag
-    needs: [check-version, build, deploy]
-    if: needs.check-version.outputs.deploy == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
-    steps:
-      - name: Checkout repository with tags
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Configure Git identity
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-      - name: Create and push deployed build tag
-        env:
-          BUILD_VERSION: ${{ needs.build.outputs.version }}
-          CREATE_BUILD_TAG_PUSH: "true"
-        run: npm run create:build-tag
