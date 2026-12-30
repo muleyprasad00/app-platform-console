@@ -33,6 +33,10 @@ export class ApplicationLayout implements OnInit {
   protected readonly appName = computed(
     () => this.configuration()?.application.name ?? this.appId(),
   );
+  protected readonly showHome = computed(() => {
+    const role = this.authService.currentUser()?.role;
+    return !!role && !!this.appConfigService.defaultConfig()?.home?.iconRoles.includes(role);
+  });
   protected readonly navigation = computed<NavigationItem[]>(
     () => this.configuration()?.navigation ?? [],
   );
@@ -42,6 +46,7 @@ export class ApplicationLayout implements OnInit {
   protected readonly   basePath = computed(() => `apps/${this.appId()}`);
 
   ngOnInit(): void {
+    this.appConfigService.loadDefaultConfig().subscribe({ error: () => undefined });
     this.route.paramMap
       .pipe(
         switchMap((params) => {

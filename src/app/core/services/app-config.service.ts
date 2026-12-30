@@ -11,6 +11,7 @@ import {
 
 import {
   ApplicationConfiguration,
+  ConfiguredHome,
   GridPageConfiguration,
   NavigationItem,
 } from '../models/app-config.model';
@@ -182,6 +183,7 @@ export class AppConfigService {
     const record = raw as Record<string, unknown>;
     const navigation = this.normalizeNavigation(record['navigation'], appId);
     const application = this.normalizeMetadata(record['application'], appId);
+    const home = this.normalizeHome(record['home'], appId);
     const layout = this.normalizeLayout(record['layout'], appId);
     const defaultLandingPage = record['defaultLandingPage'];
 
@@ -197,7 +199,38 @@ export class AppConfigService {
       );
     }
 
-    return { application, layout, defaultLandingPage, navigation };
+    return { application, home, layout, defaultLandingPage, navigation };
+  }
+
+  private normalizeHome(value: unknown, appId: string): ConfiguredHome | undefined {
+    if (value === undefined) {
+      return undefined;
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error(`Home settings for "${appId}" must be an object.`);
+    }
+
+    const record = value as Record<string, unknown>;
+    const sidebarRoles = record['sidebarRoles'];
+    const iconRoles = record['iconRoles'];
+    const defaultViewByRole = record['defaultViewByRole'];
+    if (!Array.isArray(sidebarRoles) || !sidebarRoles.every((role) => typeof role === 'string')) {
+      throw new Error(`Home sidebar roles for "${appId}" must be an array of strings.`);
+    }
+    if (!Array.isArray(iconRoles) || !iconRoles.every((role) => typeof role === 'string')) {
+      throw new Error(`Home icon roles for "${appId}" must be an array of strings.`);
+    }
+    if (!defaultViewByRole || typeof defaultViewByRole !== 'object' || Array.isArray(defaultViewByRole)) {
+      throw new Error(`Home views for "${appId}" must map roles to views.`);
+    }
+
+    const views = Object.fromEntries(Object.entries(defaultViewByRole).map(([role, view]) => {
+      if (view !== 'dashboard' && view !== 'applications') {
+        throw new Error(`Home view for role "${role}" in "${appId}" is invalid.`);
+      }
+      return [role, view];
+    })) as ConfiguredHome['defaultViewByRole'];
+    return { sidebarRoles, iconRoles, defaultViewByRole: views };
   }
 
   private setCachedConfig(appId: string, config: ApplicationConfiguration): void {

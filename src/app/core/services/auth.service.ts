@@ -22,7 +22,10 @@ export class AuthService {
   private currentUserRequest: Observable<AuthUser> | null = null;
   readonly currentUser = signal<AuthUser | null>(null);
   readonly isAuthenticated = computed(() => Boolean(this.tokenSignal()));
-  readonly isAdmin = computed(() => this.currentUser()?.role === 'admin');
+  readonly isAdmin = computed(() =>
+    ['admin', 'super_admin'].includes(this.currentUser()?.role ?? ''),
+  );
+  readonly isSuperAdmin = computed(() => this.currentUser()?.role === 'super_admin');
 
   getToken(): string | null {
     return this.tokenSignal();

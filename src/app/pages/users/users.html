@@ -69,11 +69,16 @@
           </div>
 
           <div class="field">
-            <label for="user-role">Role</label>
-            <select id="user-role" formControlName="role">
-              <option value="user">User</option>
-              <option value="admin">Admin</option>
-            </select>
+            @if (isSuperAdmin()) {
+              <label for="user-role">Role</label>
+              <select id="user-role" formControlName="role">
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+              </select>
+            } @else {
+              <label for="user-role">Role</label>
+              <input id="user-role" type="text" value="User" disabled />
+            }
           </div>
         </div>
 
@@ -97,6 +102,11 @@
   @if (assigningUser(); as user) {
     <div class="card form-card">
       <h3>Assign Applications — {{ user.name }}</h3>
+      @if (!isSuperAdmin() && user.role === 'user') {
+        <p class="subtitle">
+          This user inherits application access assigned to your Admin account.
+        </p>
+      }
 
       @if (loadingAssignments()) {
         <div class="empty-state">Loading applications...</div>
@@ -110,6 +120,7 @@
                 <input
                   type="checkbox"
                   [checked]="assignedAppIds().has(app.id)"
+                  [disabled]="!isSuperAdmin() && user.role === 'user'"
                   (change)="toggleAppAssignment(app.id, $any($event.target).checked)"
                 />
                 <span class="assignment-info">
@@ -198,13 +209,15 @@
                 <button type="button" class="btn btn-sm" (click)="openEditForm(user)">
                   Edit
                 </button>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-danger"
-                  (click)="onDelete(user)"
-                >
-                  Delete
-                </button>
+                @if (isSuperAdmin()) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-danger"
+                    (click)="onDelete(user)"
+                  >
+                    Delete
+                  </button>
+                }
               </td>
             </tr>
           }

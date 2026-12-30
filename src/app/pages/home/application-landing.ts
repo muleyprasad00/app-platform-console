@@ -9,10 +9,11 @@ import { ApplicationService } from '../../core/services/application.service';
 import { AuthService } from '../../core/services/auth.service';
 import { extractApiError } from '../../core/utils/api-error.util';
 import { AlertMessage } from '../../shared/alert-message/alert-message';
+import { Dashboard } from '../dashboard/dashboard';
 
 @Component({
   selector: 'app-application-landing',
-  imports: [RouterLink, AlertMessage],
+  imports: [RouterLink, AlertMessage, Dashboard],
   templateUrl: './application-landing.html',
   styleUrl: './application-landing.scss',
 })
@@ -23,6 +24,18 @@ export class ApplicationLanding implements OnInit {
   private readonly router = inject(Router);
   protected readonly authService = inject(AuthService);
   private shouldRedirectToDefault = true;
+  private readonly launcherRequested = signal(false);
+  protected readonly showApplicationLauncher = computed(() => {
+    const role = this.authService.currentUser()?.role;
+    return this.launcherRequested() && !!role &&
+      !!this.appConfigService.defaultConfig()?.home?.iconRoles.includes(role);
+  });
+  protected readonly defaultHomeView = computed(() => {
+    const role = this.authService.currentUser()?.role;
+    return role
+      ? this.appConfigService.defaultConfig()?.home?.defaultViewByRole[role]
+      : undefined;
+  });
 
   protected readonly applications = signal<ApplicationItem[]>([]);
   protected readonly applicationMetadata = signal<
@@ -32,12 +45,9 @@ export class ApplicationLanding implements OnInit {
   protected readonly errorMessage = signal('');
   protected readonly visibleApplications = computed(() =>
     this.applications()
-      .filter((application) => {
-        if (application.app_id === 'platform') {
-          return this.authService.currentUser()?.role === 'admin';
-        }
-        return this.applicationMetadata()[application.app_id]?.showInLauncher !== false;
-      })
+      .filter((application) =>
+        this.applicationMetadata()[application.app_id]?.showInLauncher !== false,
+      )
       .sort(
         (left, right) =>
           Number(this.applicationIsDefault(right)) -
@@ -46,15 +56,41 @@ export class ApplicationLanding implements OnInit {
   );
 
   ngOnInit(): void {
+    let configReady = false;
     this.route.queryParamMap.subscribe((params) => {
-      this.shouldRedirectToDefault = params.get('switchApps') !== 'true';
+      this.launcherRequested.set(params.get('switchApps') === 'true');
+      if (configReady && this.showApplicationLauncher()) {
+        this.shouldRedirectToDefault = false;
+        this.loadApplications();
+      }
     });
-    this.loadApplications();
+    this.appConfigService.loadDefaultConfig().subscribe({
+      next: (config) => {
+        configReady = true;
+        if (!config.home) {
+          this.errorMessage.set('Home settings are missing from the default application configuration.');
+          this.loading.set(false);
+          return;
+        }
+        const role = this.authService.currentUser()?.role;
+        const defaultView = role
+          ? config.home?.defaultViewByRole[role]
+          : undefined;
+        const showLauncher = this.showApplicationLauncher();
+        this.shouldRedirectToDefault = !showLauncher && defaultView === 'applications';
+        if (showLauncher || defaultView === 'applications') {
+          this.loadApplications();
+        }
+      },
+      error: (err: unknown) => {
+        this.errorMessage.set(extractApiError(err, 'Platform configuration could not be loaded.'));
+        this.loading.set(false);
+      },
+    });
   }
 
   protected applicationName(application: ApplicationItem): string {
-    return this.applicationMetadata()[application.app_id]?.name ??
-      (application.app_id === 'platform' ? 'Platform Console' : application.name);
+    return this.applicationMetadata()[application.app_id]?.name ?? application.name;
   }
 
   protected applicationIsDefault(application: ApplicationItem): boolean {
@@ -136,9 +172,7 @@ export class ApplicationLanding implements OnInit {
         const defaultApplication = applications.find(
           (application) =>
             application.id === defaultApplicationId &&
-            (application.app_id === 'platform'
-              ? this.authService.currentUser()?.role === 'admin'
-              : metadata[application.app_id]?.showInLauncher !== false),
+            metadata[application.app_id]?.showInLauncher !== false,
         );
         if (defaultApplication) {
           void this.router.navigate(['/apps', defaultApplication.app_id]);

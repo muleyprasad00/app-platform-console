@@ -139,12 +139,46 @@ source for application registration and user assignments, not UI configuration.
 
 Navigation routes are relative to their application and can contain nested
 items. Each item declares a `pageType` supported by the controlled page
-renderer, and optional `roles` and `visible` fields control navigation and
-page visibility. Backend application-access checks and administrator-only API
-dependencies remain authoritative for data access and management operations.
+renderer. Platform navigation items must set `roles` explicitly; those roles
+control both visible navigation and direct-route access. Backend
+application-access checks and administrator-only API dependencies remain
+authoritative for data access and management operations.
 The backend contains no per-application UI definitions. Register applications
 and assignments in the existing platform database, and manage the corresponding
 `config.json` files in the UI configuration repository.
+
+The configuration for the database-designated default application controls the
+platform shell. Add a `home` object to that application's UI configuration:
+
+```json
+{
+  "home": {
+    "sidebarRoles": ["super_admin", "admin"],
+    "iconRoles": ["admin", "user"],
+    "defaultViewByRole": {
+      "super_admin": "dashboard",
+      "admin": "dashboard",
+      "user": "applications"
+    }
+  }
+}
+```
+
+Add the role permissions to each platform navigation item using its configured
+route. The app marked `is_default` in the platform database is the only app a
+Super Admin may open; app registration and assignment remain managed in the
+Applications screen.
+
+For the requested platform access, set each navigation item's `roles` field
+from the configuration repository:
+
+| Navigation page | `roles` |
+| --- | --- |
+| Dashboard | `super_admin`, `admin` |
+| Users | `super_admin`, `admin` |
+| Applications | `super_admin`, `admin` |
+| Configuration | `super_admin` |
+| GitHub | `super_admin` |
 
 ### Configured AG Grid pages
 

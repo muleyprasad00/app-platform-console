@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 
 import { ApplicationService } from '../../core/services/application.service';
+import { AppConfigService } from '../../core/services/app-config.service';
 import { AuthService } from '../../core/services/auth.service';
 import { extractApiError } from '../../core/utils/api-error.util';
 import { AlertMessage } from '../../shared/alert-message/alert-message';
@@ -18,6 +19,7 @@ export class Login {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly applicationService = inject(ApplicationService);
+  private readonly appConfigService = inject(AppConfigService);
   private readonly router = inject(Router);
 
   protected readonly loading = signal(false);
@@ -41,26 +43,33 @@ export class Login {
       .login(this.form.getRawValue())
       .pipe(
         switchMap(() => this.authService.loadCurrentUser()),
-        switchMap((user) => {
-          if (user.default_application_id == null) {
-            return of(null);
-          }
-          return this.applicationService.getApplications().pipe(
-            map(
-              (applications) =>
-                applications.find(
+        switchMap((user) => this.appConfigService.loadDefaultConfig().pipe(
+          switchMap((config) => {
+            const homeView = config.home?.defaultViewByRole[user.role];
+            if (homeView === 'dashboard' || homeView === undefined || user.default_application_id == null) {
+              return of({ homeView, appId: null });
+            }
+            return this.applicationService.getApplications().pipe(
+              map((applications) => ({
+                homeView,
+                appId: applications.find(
                   (application) => application.id === user.default_application_id,
                 )?.app_id ?? null,
-            ),
-            catchError(() => of(null)),
-          );
-        }),
+              })),
+              catchError(() => of({ homeView, appId: null })),
+            );
+          }),
+        )),
       )
       .subscribe({
-        next: (defaultAppId) => {
+        next: ({ homeView, appId }) => {
           this.loading.set(false);
+          if (homeView === 'dashboard') {
+            void this.router.navigate(['/home']);
+            return;
+          }
           void this.router.navigate(
-            defaultAppId ? ['/apps', defaultAppId] : ['/'],
+            appId ? ['/apps', appId] : ['/home'],
           );
         },
         error: (err: unknown) => {

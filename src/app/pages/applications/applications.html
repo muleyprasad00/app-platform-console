@@ -8,7 +8,7 @@
       <button type="button" class="btn" (click)="loadApplications()" [disabled]="loading()">
         Refresh
       </button>
-      @if (authService.isAdmin()) {
+      @if (authService.isSuperAdmin()) {
       <button type="button" class="btn btn-primary" (click)="openCreateForm()">
         Add Application
       </button>
@@ -79,7 +79,7 @@
           <th>App ID</th>
           <th>Name</th>
           <th>Status</th>
-          @if (authService.isAdmin()) {
+          @if (authService.isSuperAdmin()) {
           <th class="actions-col">Actions</th>
           }
         </tr>
@@ -94,7 +94,7 @@
               {{ app.is_active ? 'Active' : 'Inactive' }}
             </span>
           </td>
-          @if (authService.isAdmin()) {
+          @if (authService.isSuperAdmin()) {
           <td class="actions-col">
             <button type="button" class="btn btn-sm" (click)="openEditForm(app)">
               Edit

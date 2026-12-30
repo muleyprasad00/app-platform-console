@@ -11,6 +11,7 @@ export class Header {
   readonly title = input('App Platform Console');
   readonly userName = input<string | null>(null);
   readonly showMenu = input(true);
+  readonly showHome = input(true);
   readonly toggleSidebar = output<void>();
   readonly logoutClick = output<void>();
 

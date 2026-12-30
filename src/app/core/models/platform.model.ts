@@ -1,3 +1,5 @@
+import type { UserRole } from './auth.model';
+
 export interface ApplicationItem {
   id: number;
   app_id: string;
@@ -35,7 +37,7 @@ export interface UserItem {
   id: number;
   name: string;
   email: string;
-  role: string;
+  role: UserRole;
   is_active: boolean;
   default_application_id?: number | null;
 }
@@ -44,7 +46,7 @@ export interface UserCreatePayload {
   name: string;
   email: string;
   password: string;
-  role: 'admin' | 'user';
+  role: Exclude<UserRole, 'super_admin'>;
   is_active: boolean;
   application_ids?: number[];
   default_application_id?: number | null;
@@ -54,7 +56,7 @@ export interface UserUpdatePayload {
   name?: string;
   email?: string;
   password?: string;
-  role?: 'admin' | 'user';
+  role?: Exclude<UserRole, 'super_admin'>;
   is_active?: boolean;
   application_ids?: number[];
   default_application_id?: number | null;

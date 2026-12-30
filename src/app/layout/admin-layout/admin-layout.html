@@ -1,5 +1,5 @@
 <div class="layout" [class.topbar-layout]="layoutType() === 'topbar'">
-  @if (!isHomeRoute()) {
+  @if (showSidebar()) {
     <app-sidebar
     [class.sidebar-collapsed]="sidebarCollapsed() && layoutType() === 'sidebar'"
     [class.topbar-layout-host]="layoutType() === 'topbar'"
@@ -13,15 +13,16 @@
     />
   }
 
-  @if (sidebarOpen() && !isHomeRoute()) {
+  @if (sidebarOpen() && showSidebar()) {
     <div class="backdrop" (click)="closeSidebar()" aria-hidden="true"></div>
   }
 
   <div class="main">
     <app-header
-      [title]="isHomeRoute() ? 'App Platform Console' : appName()"
+      [title]="appName()"
       [userName]="authService.currentUser()?.name ?? null"
-      [showMenu]="!isHomeRoute()"
+      [showMenu]="showSidebar()"
+      [showHome]="showHome()"
       (toggleSidebar)="toggleSidebar()"
       (logoutClick)="onLogout()"
     />

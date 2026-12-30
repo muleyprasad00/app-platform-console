@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { authGuard } from './core/guards/auth.guard';
 import { adminGuard } from './core/guards/admin.guard';
+import { applicationGuard } from './core/guards/application.guard';
 import { AdminLayout } from './layout/admin-layout/admin-layout';
 import { ApplicationLayout } from './layout/application-layout/application-layout';
 import { DynamicPageRenderer } from './features/page-rendering/dynamic-page-renderer/dynamic-page-renderer';
@@ -16,7 +17,7 @@ export const routes: Routes = [
   {
     path: 'apps/:appId',
     component: ApplicationLayout,
-    canActivate: [authGuard],
+    canActivate: [authGuard, applicationGuard],
     children: [{ path: '**', component: DynamicPageRenderer }],
   },
   {

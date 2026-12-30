@@ -29,11 +29,25 @@ export class AdminLayout implements OnInit {
   protected readonly errorMessage = signal('');
   protected readonly isHomeRoute = signal(this.isHomeUrl(this.router.url));
   protected readonly config = this.appConfigService.defaultConfig;
+  protected readonly showSidebar = computed(() => {
+    if (!this.isHomeRoute()) {
+      return true;
+    }
+    const role = this.authService.currentUser()?.role;
+    return !!role && !!this.config()?.home?.sidebarRoles.includes(role);
+  });
   protected readonly appName = computed(
-    () => this.config()?.application.name ?? 'Platform',
+    () => this.config()?.application.name ?? '',
   );
+  protected readonly showHome = computed(() => {
+    const role = this.authService.currentUser()?.role;
+    return !!role && !!this.config()?.home?.iconRoles.includes(role);
+  });
   protected readonly navigation = computed<NavigationItem[]>(
-    () => this.config()?.navigation ?? [],
+    () => {
+      const role = this.authService.currentUser()?.role;
+      return role ? this.navigationForRole(this.config()?.navigation ?? [], role) : [];
+    },
   );
   protected readonly layoutType = computed(
     () => this.config()?.layout.type ?? 'sidebar',
@@ -54,6 +68,18 @@ export class AdminLayout implements OnInit {
 
   private isHomeUrl(url: string): boolean {
     return url.split('?')[0].replace(/\/$/, '') === '/home';
+  }
+
+  private navigationForRole(items: NavigationItem[], role: string): NavigationItem[] {
+    return items.flatMap((item) => {
+      if (item.visible === false || !item.roles?.includes(role)) {
+        return [];
+      }
+      return [{
+        ...item,
+        children: this.navigationForRole(item.children ?? [], role),
+      }];
+    });
   }
 
   protected toggleSidebar(): void {

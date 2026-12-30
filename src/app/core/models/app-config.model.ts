@@ -11,6 +11,12 @@ export interface ConfiguredLayout {
   type: 'sidebar' | 'topbar';
 }
 
+export interface ConfiguredHome {
+  sidebarRoles: string[];
+  iconRoles: string[];
+  defaultViewByRole: Record<string, 'dashboard' | 'applications'>;
+}
+
 export interface NavigationItem {
   id: string;
   label: string;
@@ -35,6 +41,7 @@ export interface GridPageConfiguration {
 
 export interface ApplicationConfiguration {
   application: ConfiguredApplicationMetadata;
+  home?: ConfiguredHome;
   layout: ConfiguredLayout;
   defaultLandingPage: string;
   navigation: NavigationItem[];

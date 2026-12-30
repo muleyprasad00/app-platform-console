@@ -20,6 +20,7 @@
     <app-header
       [title]="appName()"
       [userName]="authService.currentUser()?.name ?? null"
+      [showHome]="showHome()"
       (toggleSidebar)="toggleSidebar()"
       (logoutClick)="onLogout()"
     />

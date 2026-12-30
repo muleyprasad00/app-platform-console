@@ -4,6 +4,7 @@ import { forkJoin } from 'rxjs';
 
 import { ApplicationItem, UserItem } from '../../core/models/platform.model';
 import { ApplicationService } from '../../core/services/application.service';
+import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '../../core/services/user.service';
 import { extractApiError } from '../../core/utils/api-error.util';
 import { AlertMessage } from '../../shared/alert-message/alert-message';
@@ -17,9 +18,11 @@ import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 })
 export class Users implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
   private readonly userService = inject(UserService);
   private readonly appService = inject(ApplicationService);
 
+  protected readonly isSuperAdmin = this.authService.isSuperAdmin;
   protected readonly users = signal<UserItem[]>([]);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
@@ -183,13 +186,21 @@ export class Users implements OnInit {
 
     const applicationIds = Array.from(this.assignedAppIds());
     const defaultApplicationId = this.defaultApplicationId();
+    const assignmentPayload =
+      this.authService.isSuperAdmin() || user.role !== 'user'
+        ? {
+            application_ids: applicationIds,
+            default_application_id: defaultApplicationId
+              ? Number(defaultApplicationId)
+              : null,
+          }
+        : {
+            default_application_id: defaultApplicationId
+              ? Number(defaultApplicationId)
+              : null,
+          };
     this.userService
-      .updateUser(user.id, {
-        application_ids: applicationIds,
-        default_application_id: defaultApplicationId
-          ? Number(defaultApplicationId)
-          : null,
-      })
+      .updateUser(user.id, assignmentPayload)
       .subscribe({
       next: (updatedUser) => {
         this.savingAssignments.set(false);
