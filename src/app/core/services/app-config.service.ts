@@ -11,6 +11,7 @@ import {
   GridPaginationConfiguration,
   GridResponseMappingConfiguration,
   NavigationItem,
+  RecordNumberingConfiguration,
 } from '../models/app-config.model';
 import { ApplicationItem } from '../models/platform.model';
 import { ApplicationService } from './application.service';
@@ -165,6 +166,7 @@ export class AppConfigService {
     const application = this.normalizeMetadata(record['application'], appId);
     const home = this.normalizeHome(record['home'], appId);
     const layout = this.normalizeLayout(record['layout'], appId);
+    const numbering = this.normalizeNumbering(record['numbering'], appId);
     const defaultLandingPage = record['defaultLandingPage'];
 
     if (typeof defaultLandingPage !== 'string' || !defaultLandingPage.trim()) {
@@ -181,7 +183,40 @@ export class AppConfigService {
       );
     }
 
-    return { application, home, layout, defaultLandingPage, navigation };
+    return {
+      application,
+      home,
+      layout,
+      defaultLandingPage,
+      navigation,
+      ...(numbering ? { numbering } : {}),
+    };
+  }
+
+  private normalizeNumbering(value: unknown, appId: string): RecordNumberingConfiguration | undefined {
+    if (value === undefined) {
+      return undefined;
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error(`Numbering settings for "${appId}" must be an object.`);
+    }
+
+    const record = value as Record<string, unknown>;
+    const keys = ['projectCodePrefix', 'salesReceiptPrefix', 'purchasePrefix', 'paymentPrefix'] as const;
+    const normalized: RecordNumberingConfiguration = {};
+    for (const key of keys) {
+      const prefix = record[key];
+      if (prefix === undefined) {
+        continue;
+      }
+      if (typeof prefix !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,15}$/.test(prefix.trim())) {
+        throw new Error(
+          `Numbering prefix "${key}" for "${appId}" must contain 1 to 16 letters, digits, underscores, or hyphens and start with a letter or digit.`,
+        );
+      }
+      normalized[key] = prefix.trim().toUpperCase();
+    }
+    return normalized;
   }
 
   private normalizeHome(value: unknown, appId: string): ConfiguredHome | undefined {

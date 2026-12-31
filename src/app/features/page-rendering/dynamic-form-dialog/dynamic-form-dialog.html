@@ -32,9 +32,14 @@
               <select [id]="field.name" [formControlName]="field.name">
                 <option value="">Select {{ field.label }}</option>
                 @for (option of optionsFor(field); track option.value) {
-                  <option [value]="option.value">{{ option.label }}</option>
+                  <option [ngValue]="option.value">{{ option.label }}</option>
                 }
               </select>
+              @if (field.optionsSource?.create) {
+                <button type="button" class="add-option-button" (click)="startOptionCreate(field)">
+                  {{ field.optionsSource?.create?.label ?? 'Add new option' }}
+                </button>
+              }
             }
             @case ('number') {
               <input
@@ -68,6 +73,52 @@
 
           @if (form.get(field.name)?.touched && form.get(field.name)?.invalid) {
             <span class="field-error">Please enter a valid {{ field.label.toLowerCase() }}.</span>
+          }
+
+          @if (creatingOptionFor()?.name === field.name) {
+            <div class="quick-create-panel" [formGroup]="createForm">
+              <h4>{{ field.optionsSource?.create?.label }}</h4>
+              @for (createField of field.optionsSource?.create?.fields ?? []; track createField.name) {
+                <label [for]="'quick-' + createField.name">
+                  {{ createField.label }}
+                  @if (createField.required) { <span class="required">*</span> }
+                </label>
+                @switch (createField.type) {
+                  @case ('select') {
+                    <select [id]="'quick-' + createField.name" [formControlName]="createField.name">
+                      <option value="">Select {{ createField.label }}</option>
+                      @for (option of createField.options ?? []; track option.value) {
+                        <option [ngValue]="option.value">{{ option.label }}</option>
+                      }
+                    </select>
+                  }
+                  @case ('textarea') {
+                    <textarea [id]="'quick-' + createField.name" [formControlName]="createField.name" rows="2"></textarea>
+                  }
+                  @case ('date') {
+                    <input [id]="'quick-' + createField.name" type="date" [formControlName]="createField.name" />
+                  }
+                  @case ('number') {
+                    <input [id]="'quick-' + createField.name" type="number" [formControlName]="createField.name" />
+                  }
+                  @case ('currency') {
+                    <input [id]="'quick-' + createField.name" type="number" step="0.01" [formControlName]="createField.name" />
+                  }
+                  @default {
+                    <input [id]="'quick-' + createField.name" type="text" [formControlName]="createField.name" />
+                  }
+                }
+              }
+              @if (createOptionError()) {
+                <div class="dialog-error" role="alert">{{ createOptionError() }}</div>
+              }
+              <div class="quick-create-actions">
+                <button type="button" class="btn-secondary" (click)="cancelOptionCreate()">Cancel</button>
+                <button type="button" class="btn-primary" [disabled]="creatingOption()" (click)="saveCreatedOption()">
+                  {{ creatingOption() ? 'Creating...' : 'Create and select' }}
+                </button>
+              </div>
+            </div>
           }
         </div>
       }

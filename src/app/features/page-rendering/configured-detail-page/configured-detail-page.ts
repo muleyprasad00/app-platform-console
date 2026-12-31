@@ -31,7 +31,7 @@ export class ConfiguredDetailPage {
       }
 
       this.errorMessage.set('');
-      this.dynamicApi.sendRequest<Record<string, unknown>>('GET' as 'POST', endpoint).subscribe({
+      this.dynamicApi.sendRequest<Record<string, unknown>>('GET', endpoint).subscribe({
         next: (response) => this.record.set(response),
         error: (err: unknown) => {
           this.record.set(null);

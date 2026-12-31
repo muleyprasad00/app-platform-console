@@ -6,23 +6,25 @@
 
 ## 1. Executive Summary
 
-The Constix API and console are both substantially implemented. FastAPI exposes authenticated project, expense category, expense, daily progress, dashboard/report, and attachment metadata routes under `/api/v1`. The Angular console now includes a generic API service, configurable live grids and grid actions, dynamic forms, detail and dashboard renderers, plus the platform administration screens.
+The Constix API and console now cover the requested simple project finance workflow. FastAPI exposes customer-scoped sales receipts, purchases, suppliers, workers/contractors, and payments alongside the existing projects, other expenses, and categories. `app-platform-api/constix.config.json` supplies the configured sidebar and page actions; API startup seeds it only when the registered Constix application's database configuration is empty.
 
-The UI foundation is in place, but the repository does not contain a Constix `config.json` that connects these renderers to the Constix endpoints. The console therefore cannot be considered a completed end-to-end Constix UI from this source tree alone. Attachment endpoints manage metadata; file bytes require external storage integration. Grid paging/filtering and action wiring also need review against each endpoint's request/response shape.
+The console reuses API-backed configured grids, forms, filters, and record details. The payment form can create a worker or contractor and select the new person in the current payment. Generated project codes and receipt, purchase, and payment numbers use configurable prefixes from the application configuration. Daily Progress and Attachments remain in the API but are omitted from the Constix sidebar. Attachment file transfer still requires external storage integration if that module is later enabled.
 
 ### Status snapshot
 
 | Area | Status | Evidence / remaining work |
 |---|---|---|
-| Constix API | Implemented in source | Six route modules are registered in `app/main.py`; auth and customer/application access are enforced by shared dependencies. |
-| Projects and members | Implemented | List/detail/create/update/status, member assignment/list/removal, and archive routes. |
-| Categories and expenses | Implemented | Category CRUD/status; expense list/detail/create/update/archive with pagination and filters. |
-| Progress and dashboard | Implemented | Progress report/activity routes and summary, project, and expense reporting endpoints. |
-| Attachments | Metadata API implemented | CRUD/access checks and external-storage-ready metadata; no file upload/download storage adapter. |
+| Constix API | Implemented in source | Shared dependencies enforce application access, customer scope, and project membership. |
+| Sales & Receipts | Implemented | Auto-numbered records, edit/detail, and project/date history filtering. |
+| Purchases | Implemented | Supplier selection, payment status, project/date filtering, and separate expense records. |
+| Payments | Implemented | Required project/person, worker or contractor type validation, and project/person/date history. |
+| Workers & Contractors | Implemented | Add/edit/activate/deactivate and per-person payment history. |
+| Suppliers | Implemented | Customer-scoped create/edit/status and purchase selection. |
+| Other Expenses and categories | Implemented | Existing flow retained; default categories focus on costs outside purchases/payments. |
+| Daily Progress and Attachments | Existing API preserved | Removed from the configured Constix sidebar; attachment bytes are not handled by the metadata API. |
 | Console platform UI | Implemented | Login, dashboard, applications, users, configuration, and GitHub screens. |
-| Config-driven UI framework | Partially implemented | Dynamic navigation, API-backed grid/actions, forms, detail and dashboard renderers exist. No Constix app configuration is present in this repository. |
-| Constix end-to-end screens | Not wired here | Add and validate the Constix configuration and map each page/action to API contracts. |
-| Verification/deployment | Not established by this source review | No live API or deployment status was checked for this update. |
+| Config-driven UI framework | Implemented for this scope | API-backed grids/actions, detail drawer, filters, dynamic form options, and create-and-select support are used by Constix configuration. |
+| Build/migration review | Completed locally | Angular production build and API OpenAPI import succeed; migration is current Alembic head and was not applied to a live database. |
 
 ---
 

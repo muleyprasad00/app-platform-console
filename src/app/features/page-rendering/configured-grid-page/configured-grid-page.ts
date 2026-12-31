@@ -35,6 +35,10 @@ export class ConfiguredGridPage {
     row: GridDataRow;
   } | null>(null);
   protected readonly selectedRow = signal<GridDataRow | null>(null);
+  protected readonly detailRow = signal<GridDataRow | null>(null);
+  protected readonly detailData = signal<unknown>(null);
+  protected readonly detailLoading = signal(false);
+  protected readonly detailError = signal('');
   protected readonly actionSaving = signal(false);
   protected readonly actionError = signal('');
   private readonly activeGrid = signal<GridPageConfiguration | null>(null);
@@ -86,9 +90,12 @@ export class ConfiguredGridPage {
               action.method === 'DELETE'
                 ? 'grid-inline-action grid-inline-action--danger'
                 : 'grid-inline-action';
+            if (action.method === 'PATCH') {
+              btn.classList.add('grid-inline-action--status');
+            }
             btn.title = action.label;
             btn.setAttribute('aria-label', action.label);
-            btn.textContent = action.method === 'DELETE' ? '🗑' : '✎';
+            btn.appendChild(this.createActionIcon(action.method));
             btn.addEventListener('click', (event) => {
               event.stopPropagation();
               if (params.data) {
@@ -102,6 +109,41 @@ export class ConfiguredGridPage {
       },
     ];
   });
+
+  private createActionIcon(method: PageActionConfiguration['method']): SVGSVGElement {
+    const namespace = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(namespace, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    if (method === 'VIEW') {
+      const eye = document.createElementNS(namespace, 'path');
+      eye.setAttribute('d', 'M2 12s3.6-6.5 10-6.5 10 6.5 10 6.5-3.6 6.5-10 6.5S2 12 2 12Z');
+      const pupil = document.createElementNS(namespace, 'circle');
+      pupil.setAttribute('cx', '12');
+      pupil.setAttribute('cy', '12');
+      pupil.setAttribute('r', '2.7');
+      svg.append(eye, pupil);
+    } else if (method === 'DELETE') {
+      const bin = document.createElementNS(namespace, 'path');
+      bin.setAttribute('d', 'M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6');
+      svg.appendChild(bin);
+    } else if (method === 'PATCH') {
+      const power = document.createElementNS(namespace, 'path');
+      power.setAttribute('d', 'M12 2v10m-5.7-5.6a8 8 0 1 0 11.4 0');
+      svg.appendChild(power);
+    } else {
+      const pencil = document.createElementNS(namespace, 'path');
+      pencil.setAttribute('d', 'm15 5 4 4M4 20l4.2-.8L20 7.4 16.6 4 4.8 15.8 4 20Z');
+      svg.appendChild(pencil);
+    }
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    return svg;
+  }
   protected readonly actionInitialValue = computed<Record<string, unknown>>(() => {
     const action = this.activeAction();
     return action?.scope === 'row' && this.selectedRow()
@@ -169,6 +211,28 @@ export class ConfiguredGridPage {
 
   protected openRowAction(action: PageActionConfiguration, row: GridDataRow): void {
     this.selectedRow.set(row);
+    if (action.method === 'VIEW') {
+      this.detailRow.set(row);
+      this.detailData.set(row);
+      this.detailError.set('');
+      if (action.endpoint.includes('{id}') && row['id'] === undefined) {
+        this.detailError.set('This record does not contain an id for the detail request.');
+        return;
+      }
+      const endpoint = action.endpoint.replace('{id}', String(row['id'] ?? ''));
+      this.detailLoading.set(true);
+      this.dynamicApi.sendRequest<unknown>('GET', endpoint).subscribe({
+        next: (response) => {
+          this.detailData.set(response);
+          this.detailLoading.set(false);
+        },
+        error: (err: unknown) => {
+          this.detailError.set(extractApiError(err, `Failed to load details from "${endpoint}".`));
+          this.detailLoading.set(false);
+        },
+      });
+      return;
+    }
     if (action.method === 'DELETE') {
       this.pendingDelete.set({ action, row });
       return;
@@ -224,7 +288,7 @@ export class ConfiguredGridPage {
 
   protected submitAction(payload: Record<string, unknown>): void {
     const action = this.activeAction();
-    if (!action) {
+    if (!action || action.method === 'VIEW') {
       return;
     }
     const row = this.selectedRow();
@@ -247,6 +311,35 @@ export class ConfiguredGridPage {
         this.actionError.set(extractApiError(err, `Failed to execute "${action.label}".`));
       },
     });
+  }
+
+  protected closeDetails(): void {
+    this.detailRow.set(null);
+    this.detailData.set(null);
+    this.detailLoading.set(false);
+    this.detailError.set('');
+  }
+
+  protected detailEntries(): Array<{ key: string; value: string }> {
+    const data = this.detailData();
+    if (Array.isArray(data)) {
+      return data.flatMap((record, index) => {
+        if (!record || typeof record !== 'object' || Array.isArray(record)) {
+          return [{ key: `Record ${index + 1}`, value: String(record) }];
+        }
+        return Object.entries(record as Record<string, unknown>).map(([key, value]) => ({
+          key: `${index + 1}. ${key.replaceAll('_', ' ')}`,
+          value: value === null || value === undefined || value === '' ? '—' : String(value),
+        }));
+      });
+    }
+    if (!data || typeof data !== 'object') {
+      return [];
+    }
+    return Object.entries(data as Record<string, unknown>).map(([key, value]) => ({
+      key: key.replaceAll('_', ' '),
+      value: value === null || value === undefined || value === '' ? '—' : String(value),
+    }));
   }
 
   protected openStudio(): void {

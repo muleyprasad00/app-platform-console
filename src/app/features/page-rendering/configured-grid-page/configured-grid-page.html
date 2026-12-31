@@ -49,6 +49,29 @@
     />
   }
 
+  @if (detailRow()) {
+    <section class="record-details" role="dialog" aria-modal="true" aria-label="Record details">
+      <header>
+        <h3>Record details</h3>
+        <button type="button" class="close-details" aria-label="Close details" (click)="closeDetails()">×</button>
+      </header>
+      @if (detailLoading()) {
+        <p>Loading details...</p>
+      }
+      @if (detailError()) {
+        <p class="detail-error" role="alert">{{ detailError() }}</p>
+      }
+      <dl>
+        @for (entry of detailEntries(); track entry.key) {
+          <div>
+            <dt>{{ entry.key }}</dt>
+            <dd>{{ entry.value }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+  }
+
   @if (pendingDelete(); as pending) {
     <app-confirm-dialog
       [title]="pending.action.label"

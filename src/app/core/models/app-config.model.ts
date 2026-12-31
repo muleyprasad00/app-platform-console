@@ -77,6 +77,16 @@ export interface FormFieldOptionsSource {
   endpoint: string;
   labelField: string;
   valueField: string;
+  filterBy?: {
+    field: string;
+    queryParam: string;
+  };
+  create?: {
+    endpoint: string;
+    label: string;
+    fields: FormFieldConfiguration[];
+    setFields?: Record<string, string>;
+  };
 }
 
 export interface FormFieldConfiguration {
@@ -95,7 +105,7 @@ export interface FormFieldConfiguration {
 export interface PageActionConfiguration {
   id: string;
   label: string;
-  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'VIEW';
   endpoint: string;
   scope?: 'toolbar' | 'row';
   roles?: string[];
@@ -131,4 +141,12 @@ export interface ApplicationConfiguration {
   layout: ConfiguredLayout;
   defaultLandingPage: string;
   navigation: NavigationItem[];
+  numbering?: RecordNumberingConfiguration;
+}
+
+export interface RecordNumberingConfiguration {
+  projectCodePrefix?: string;
+  salesReceiptPrefix?: string;
+  purchasePrefix?: string;
+  paymentPrefix?: string;
 }

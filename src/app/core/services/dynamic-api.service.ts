@@ -35,11 +35,14 @@ export class DynamicApiService {
   }
 
   sendRequest<T = unknown>(
-    method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     endpoint: string,
     body?: unknown,
   ): Observable<T> {
     const url = this.resolveUrl(endpoint);
+    if (method === 'GET') {
+      return this.http.get<T>(url);
+    }
     return this.http.request<T>(method, url, { body });
   }
 

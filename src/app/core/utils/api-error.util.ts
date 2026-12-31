@@ -6,7 +6,7 @@ export function extractApiError(err: unknown, fallback: string): string {
   }
 
   if (err.status === 0) {
-    return 'Cannot reach the backend API. Verify the server is running.';
+    return 'Cannot reach the backend API. Check that the server is running and this console origin is allowed by API CORS.';
   }
 
   const detail = err.error?.detail;
