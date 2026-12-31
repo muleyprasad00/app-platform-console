@@ -90,7 +90,10 @@ export class DynamicFormDialog implements OnInit {
           if ((typeof value === 'string' && value.trim()) || typeof value === 'number') {
             this.loadOptions(field, String(value));
           } else {
-            this.optionLoadSequence.set(field.name, (this.optionLoadSequence.get(field.name) ?? 0) + 1);
+            this.optionLoadSequence.set(
+              field.name,
+              (this.optionLoadSequence.get(field.name) ?? 0) + 1,
+            );
             this.setOptions(field.name, []);
           }
         });
@@ -181,8 +184,12 @@ export class DynamicFormDialog implements OnInit {
       .sendRequest<Record<string, unknown>>('POST', create.endpoint, this.createForm.getRawValue())
       .subscribe({
         next: (created) => {
-          const value = created[ field.optionsSource!.valueField ];
-          if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
+          const value = created[field.optionsSource!.valueField];
+          if (
+            typeof value !== 'string' &&
+            typeof value !== 'number' &&
+            typeof value !== 'boolean'
+          ) {
             this.creatingOption.set(false);
             this.createOptionError.set('The created record did not return an identifier.');
             return;
@@ -206,9 +213,7 @@ export class DynamicFormDialog implements OnInit {
         },
         error: (err: unknown) => {
           this.creatingOption.set(false);
-          this.createOptionError.set(
-            extractApiError(err, 'Could not create the selected option.'),
-          );
+          this.createOptionError.set(extractApiError(err, 'Could not create the selected option.'));
         },
       });
   }

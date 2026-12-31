@@ -193,7 +193,10 @@ export class AppConfigService {
     };
   }
 
-  private normalizeNumbering(value: unknown, appId: string): RecordNumberingConfiguration | undefined {
+  private normalizeNumbering(
+    value: unknown,
+    appId: string,
+  ): RecordNumberingConfiguration | undefined {
     if (value === undefined) {
       return undefined;
     }
@@ -202,7 +205,12 @@ export class AppConfigService {
     }
 
     const record = value as Record<string, unknown>;
-    const keys = ['projectCodePrefix', 'salesReceiptPrefix', 'purchasePrefix', 'paymentPrefix'] as const;
+    const keys = [
+      'projectCodePrefix',
+      'salesReceiptPrefix',
+      'purchasePrefix',
+      'paymentPrefix',
+    ] as const;
     const normalized: RecordNumberingConfiguration = {};
     for (const key of keys) {
       const prefix = record[key];
