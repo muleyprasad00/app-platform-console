@@ -122,6 +122,16 @@ export interface DashboardWidgetConfiguration {
 export interface DashboardPageConfiguration {
   endpoint: string;
   widgets: DashboardWidgetConfiguration[];
+  chart?: DashboardChartConfiguration;
+}
+
+export interface DashboardChartConfiguration {
+  title: string;
+  description?: string;
+  dataField: string;
+  labelField: string;
+  valueField: string;
+  format?: 'number' | 'currency';
 }
 
 export interface DetailFieldConfiguration {

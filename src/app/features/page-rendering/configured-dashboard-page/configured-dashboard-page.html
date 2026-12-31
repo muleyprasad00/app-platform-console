@@ -17,5 +17,38 @@
         </article>
       }
     </div>
+    @if (page().dashboard?.chart; as chart) {
+      <section class="chart-card" aria-labelledby="dashboard-chart-title">
+        <header class="chart-header">
+          <div>
+            <h3 id="dashboard-chart-title">{{ chart.title }}</h3>
+            @if (chart.description) {
+              <p>{{ chart.description }}</p>
+            }
+          </div>
+        </header>
+        @if (chartRows().length) {
+          <ol class="chart-list">
+            @for (row of chartRows(); track row.label) {
+              <li class="chart-row">
+                <div class="chart-row-heading">
+                  <span class="chart-label">{{ row.label }}</span>
+                  <strong class="chart-value">{{ row.displayValue }}</strong>
+                </div>
+                <div
+                  class="chart-track"
+                  role="img"
+                  [attr.aria-label]="row.label + ': ' + row.displayValue"
+                >
+                  <span class="chart-bar" [style.width.%]="row.width"></span>
+                </div>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="chart-empty">No expense data yet.</p>
+        }
+      </section>
+    }
   }
 </section>

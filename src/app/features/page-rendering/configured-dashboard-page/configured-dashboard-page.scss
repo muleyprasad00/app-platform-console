@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  min-width: 0;
 }
 
 .page-header {
@@ -19,8 +20,9 @@
 
 .widget-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 1rem;
+  min-width: 0;
 }
 
 .kpi-card {
@@ -44,9 +46,110 @@
   color: #0f172a;
 }
 
+.chart-card {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid #e2e8f0;
+  border-radius: 0.875rem;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 4%);
+}
+
+.chart-header {
+  margin-bottom: 1.25rem;
+
+  h3 {
+    margin: 0;
+    color: #0f172a;
+    font-size: 1.125rem;
+    font-weight: 650;
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+    color: #64748b;
+    font-size: 0.875rem;
+  }
+}
+
+.chart-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chart-row {
+  min-width: 0;
+}
+
+.chart-row-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+.chart-label {
+  min-width: 0;
+  color: #334155;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.chart-value {
+  flex: 0 0 auto;
+  color: #0f172a;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-track {
+  height: 0.625rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1f5f9;
+}
+
+.chart-bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #0f766e, #2dd4bf);
+  transition: width 250ms ease;
+}
+
+.chart-empty {
+  margin: 0;
+  padding: 1.5rem 0;
+  color: #64748b;
+  text-align: center;
+}
+
 .error-state {
   padding: 1rem;
   border-radius: 0.5rem;
   background: #fef2f2;
   color: #991b1b;
+}
+
+@media (max-width: 480px) {
+  .dashboard-page {
+    gap: 1rem;
+  }
+
+  .widget-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .kpi-card {
+    padding: 1rem;
+  }
+
+  .chart-row-heading {
+    align-items: flex-start;
+  }
 }

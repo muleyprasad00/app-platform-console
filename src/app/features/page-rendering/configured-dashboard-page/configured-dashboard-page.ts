@@ -1,11 +1,19 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 
 import type {
   DashboardWidgetConfiguration,
+  DashboardChartConfiguration,
   NavigationItem,
 } from '../../../core/models/app-config.model';
 import { DynamicApiService } from '../../../core/services/dynamic-api.service';
 import { extractApiError } from '../../../core/utils/api-error.util';
+
+interface DashboardChartRow {
+  label: string;
+  value: number;
+  width: number;
+  displayValue: string;
+}
 
 @Component({
   selector: 'app-configured-dashboard-page',
@@ -20,6 +28,32 @@ export class ConfiguredDashboardPage {
 
   protected readonly data = signal<Record<string, unknown> | null>(null);
   protected readonly errorMessage = signal('');
+  protected readonly chartRows = computed(() => {
+    const chart = this.page().dashboard?.chart;
+    const rows = this.data()?.[chart?.dataField ?? ''];
+    if (!chart || !Array.isArray(rows)) {
+      return [];
+    }
+
+    const values = rows.flatMap((item): Array<{ label: string; value: number }> => {
+      if (!item || typeof item !== 'object') {
+        return [];
+      }
+      const record = item as Record<string, unknown>;
+      const label = record[chart.labelField];
+      const value = Number(record[chart.valueField]);
+      return typeof label === 'string' && Number.isFinite(value) && value >= 0
+        ? [{ label, value }]
+        : [];
+    });
+    const maxValue = Math.max(...values.map((item) => item.value), 0);
+
+    return values.map((item) => ({
+      ...item,
+      width: maxValue > 0 ? Math.max((item.value / maxValue) * 100, 1) : 0,
+      displayValue: this.formatChartValue(item.value, chart),
+    }));
+  });
 
   constructor() {
     effect(() => {
@@ -55,5 +89,16 @@ export class ConfiguredDashboardPage {
         : String(raw);
     }
     return String(raw);
+  }
+
+  private formatChartValue(value: number, chart: DashboardChartConfiguration): string {
+    if (chart.format === 'currency') {
+      return new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0,
+      }).format(value);
+    }
+    return value.toLocaleString();
   }
 }
