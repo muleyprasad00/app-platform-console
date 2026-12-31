@@ -43,23 +43,30 @@ export class Login {
       .login(this.form.getRawValue())
       .pipe(
         switchMap(() => this.authService.loadCurrentUser()),
-        switchMap((user) => this.appConfigService.loadDefaultConfig().pipe(
-          switchMap((config) => {
-            const homeView = config.home?.defaultViewByRole[user.role];
-            if (homeView === 'dashboard' || homeView === undefined || user.default_application_id == null) {
-              return of({ homeView, appId: null });
-            }
-            return this.applicationService.getApplications().pipe(
-              map((applications) => ({
-                homeView,
-                appId: applications.find(
-                  (application) => application.id === user.default_application_id,
-                )?.app_id ?? null,
-              })),
-              catchError(() => of({ homeView, appId: null })),
-            );
-          }),
-        )),
+        switchMap((user) =>
+          this.appConfigService.loadDefaultConfig().pipe(
+            switchMap((config) => {
+              const homeView = config.home?.defaultViewByRole[user.role];
+              if (
+                homeView === 'dashboard' ||
+                homeView === undefined ||
+                user.default_application_id == null
+              ) {
+                return of({ homeView, appId: null });
+              }
+              return this.applicationService.getApplications().pipe(
+                map((applications) => ({
+                  homeView,
+                  appId:
+                    applications.find(
+                      (application) => application.id === user.default_application_id,
+                    )?.app_id ?? null,
+                })),
+                catchError(() => of({ homeView, appId: null })),
+              );
+            }),
+          ),
+        ),
       )
       .subscribe({
         next: ({ homeView, appId }) => {
@@ -68,18 +75,13 @@ export class Login {
             void this.router.navigate(['/home']);
             return;
           }
-          void this.router.navigate(
-            appId ? ['/apps', appId] : ['/home'],
-          );
+          void this.router.navigate(appId ? ['/apps', appId] : ['/home']);
         },
         error: (err: unknown) => {
           this.loading.set(false);
           this.authService.clearSession();
           this.errorMessage.set(
-            extractApiError(
-              err,
-              'Unable to sign in. Please check your credentials and try again.',
-            ),
+            extractApiError(err, 'Unable to sign in. Please check your credentials and try again.'),
           );
         },
       });

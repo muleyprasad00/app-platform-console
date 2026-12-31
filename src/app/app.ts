@@ -7,7 +7,7 @@ import { GlobalLoaderComponent } from './shared/global-loader/global-loader';
   selector: 'app-root',
   imports: [RouterOutlet, GlobalLoaderComponent],
   templateUrl: './app.html',
-  styleUrl: './app.scss'
+  styleUrl: './app.scss',
 })
 export class App {
   protected readonly title = signal('app-platform-console');

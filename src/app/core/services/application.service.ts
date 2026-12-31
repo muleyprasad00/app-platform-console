@@ -26,10 +26,7 @@ export class ApplicationService {
     return this.http.get<ApplicationConfigResponse>(
       `${this.baseUrl}/${encodeURIComponent(appId)}/config`,
       {
-        context: new HttpContext().set(
-          GLOBAL_LOADER_MESSAGE,
-          'Loading configuration...',
-        ),
+        context: new HttpContext().set(GLOBAL_LOADER_MESSAGE, 'Loading configuration...'),
       },
     );
   }
@@ -52,15 +49,11 @@ export class ApplicationService {
     return this.http.post<ApplicationItem>(this.baseUrl, payload);
   }
 
-  updateApplication(
-    appId: string,
-    payload: ApplicationUpdatePayload,
-  ): Observable<ApplicationItem> {
+  updateApplication(appId: string, payload: ApplicationUpdatePayload): Observable<ApplicationItem> {
     return this.http.put<ApplicationItem>(`${this.baseUrl}/${encodeURIComponent(appId)}`, payload);
   }
 
   deleteApplication(appId: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${encodeURIComponent(appId)}`);
   }
-
 }

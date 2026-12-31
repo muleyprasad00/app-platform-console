@@ -28,10 +28,7 @@ export class LoaderService {
 
   startRequest(message: string = DEFAULT_GLOBAL_LOADER_MESSAGE): number {
     const requestId = ++this.requestSequence;
-    this.activeRequests.set(
-      requestId,
-      message.trim() ? message : DEFAULT_GLOBAL_LOADER_MESSAGE,
-    );
+    this.activeRequests.set(requestId, message.trim() ? message : DEFAULT_GLOBAL_LOADER_MESSAGE);
     this.activeRequestCount += 1;
     this.updateLoadingMessage();
 
@@ -73,13 +70,9 @@ export class LoaderService {
         return;
       }
 
-      const visibleDuration = this.visibleSince === null
-        ? this.minimumVisibleDuration
-        : Date.now() - this.visibleSince;
-      const remainingVisibleDuration = Math.max(
-        0,
-        this.minimumVisibleDuration - visibleDuration,
-      );
+      const visibleDuration =
+        this.visibleSince === null ? this.minimumVisibleDuration : Date.now() - this.visibleSince;
+      const remainingVisibleDuration = Math.max(0, this.minimumVisibleDuration - visibleDuration);
 
       this.hideTimer = setTimeout(() => {
         this.hideTimer = null;
@@ -97,8 +90,6 @@ export class LoaderService {
 
   private updateLoadingMessage(): void {
     const activeMessages = Array.from(this.activeRequests.values());
-    this.loadingMessageSignal.set(
-      activeMessages.at(-1) ?? DEFAULT_GLOBAL_LOADER_MESSAGE,
-    );
+    this.loadingMessageSignal.set(activeMessages.at(-1) ?? DEFAULT_GLOBAL_LOADER_MESSAGE);
   }
 }

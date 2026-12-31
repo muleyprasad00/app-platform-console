@@ -4,9 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 
 import { NavigationItem } from '../../core/models/app-config.model';
-import {
-  AppConfigService,
-} from '../../core/services/app-config.service';
+import { AppConfigService } from '../../core/services/app-config.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AlertMessage } from '../../shared/alert-message/alert-message';
 import { Header } from '../header/header';
@@ -36,22 +34,16 @@ export class AdminLayout implements OnInit {
     const role = this.authService.currentUser()?.role;
     return !!role && !!this.config()?.home?.sidebarRoles.includes(role);
   });
-  protected readonly appName = computed(
-    () => this.config()?.application.name ?? '',
-  );
+  protected readonly appName = computed(() => this.config()?.application.name ?? '');
   protected readonly showHome = computed(() => {
     const role = this.authService.currentUser()?.role;
     return !!role && !!this.config()?.home?.iconRoles.includes(role);
   });
-  protected readonly navigation = computed<NavigationItem[]>(
-    () => {
-      const role = this.authService.currentUser()?.role;
-      return role ? this.navigationForRole(this.config()?.navigation ?? [], role) : [];
-    },
-  );
-  protected readonly layoutType = computed(
-    () => this.config()?.layout.type ?? 'sidebar',
-  );
+  protected readonly navigation = computed<NavigationItem[]>(() => {
+    const role = this.authService.currentUser()?.role;
+    return role ? this.navigationForRole(this.config()?.navigation ?? [], role) : [];
+  });
+  protected readonly layoutType = computed(() => this.config()?.layout.type ?? 'sidebar');
 
   ngOnInit(): void {
     this.router.events
@@ -75,10 +67,12 @@ export class AdminLayout implements OnInit {
       if (item.visible === false || !item.roles?.includes(role)) {
         return [];
       }
-      return [{
-        ...item,
-        children: this.navigationForRole(item.children ?? [], role),
-      }];
+      return [
+        {
+          ...item,
+          children: this.navigationForRole(item.children ?? [], role),
+        },
+      ];
     });
   }
 

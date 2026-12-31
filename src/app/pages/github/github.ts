@@ -185,9 +185,7 @@ export class GitHub implements OnInit {
       },
       error: (err: unknown) => {
         this.files.set([]);
-        this.errorMessage.set(
-          extractApiError(err, `Failed to list JSON files in "${folder}".`),
-        );
+        this.errorMessage.set(extractApiError(err, `Failed to list JSON files in "${folder}".`));
         this.loadingFiles.set(false);
       },
     });
@@ -212,9 +210,7 @@ export class GitHub implements OnInit {
         this.loadingFileContent.set(false);
       },
       error: (err: unknown) => {
-        this.errorMessage.set(
-          extractApiError(err, `Failed to read "${filename}".`),
-        );
+        this.errorMessage.set(extractApiError(err, `Failed to read "${filename}".`));
         this.loadingFileContent.set(false);
       },
     });
@@ -273,9 +269,7 @@ export class GitHub implements OnInit {
           );
         },
         error: (err: unknown) => {
-          this.errorMessage.set(
-            extractApiError(err, `Failed to save "${data.filename}".`),
-          );
+          this.errorMessage.set(extractApiError(err, `Failed to save "${data.filename}".`));
           this.savingFile.set(false);
         },
       });

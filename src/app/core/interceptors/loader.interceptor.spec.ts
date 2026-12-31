@@ -1,22 +1,11 @@
-import {
-  HttpClient,
-  HttpContext,
-  provideHttpClient,
-  withInterceptors,
-} from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GLOBAL_LOADER_MESSAGE, SKIP_GLOBAL_LOADER } from './loader-context';
 import { loaderInterceptor } from './loader.interceptor';
-import {
-  GLOBAL_LOADER_DISPLAY_DELAY,
-  LoaderService,
-} from '../services/loader.service';
+import { GLOBAL_LOADER_DISPLAY_DELAY, LoaderService } from '../services/loader.service';
 
 describe('loaderInterceptor', () => {
   let http: HttpClient;

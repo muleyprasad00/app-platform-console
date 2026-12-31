@@ -40,10 +40,8 @@ export class ApplicationLayout implements OnInit {
   protected readonly navigation = computed<NavigationItem[]>(
     () => this.configuration()?.navigation ?? [],
   );
-  protected readonly layoutType = computed(
-    () => this.configuration()?.layout.type ?? 'sidebar',
-  );
-  protected readonly   basePath = computed(() => `apps/${this.appId()}`);
+  protected readonly layoutType = computed(() => this.configuration()?.layout.type ?? 'sidebar');
+  protected readonly basePath = computed(() => `apps/${this.appId()}`);
 
   ngOnInit(): void {
     this.appConfigService.loadDefaultConfig().subscribe({ error: () => undefined });
@@ -69,10 +67,7 @@ export class ApplicationLayout implements OnInit {
               of({
                 appId,
                 configuration: null,
-                error: extractApiError(
-                  err,
-                  `Configuration for "${appId}" could not be loaded.`,
-                ),
+                error: extractApiError(err, `Configuration for "${appId}" could not be loaded.`),
               }),
             ),
           );

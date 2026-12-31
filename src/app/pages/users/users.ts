@@ -190,18 +190,12 @@ export class Users implements OnInit {
       this.authService.isSuperAdmin() || user.role !== 'user'
         ? {
             application_ids: applicationIds,
-            default_application_id: defaultApplicationId
-              ? Number(defaultApplicationId)
-              : null,
+            default_application_id: defaultApplicationId ? Number(defaultApplicationId) : null,
           }
         : {
-            default_application_id: defaultApplicationId
-              ? Number(defaultApplicationId)
-              : null,
+            default_application_id: defaultApplicationId ? Number(defaultApplicationId) : null,
           };
-    this.userService
-      .updateUser(user.id, assignmentPayload)
-      .subscribe({
+    this.userService.updateUser(user.id, assignmentPayload).subscribe({
       next: (updatedUser) => {
         this.savingAssignments.set(false);
         this.assigningUser.set(null);
@@ -212,11 +206,9 @@ export class Users implements OnInit {
       },
       error: (err: unknown) => {
         this.savingAssignments.set(false);
-        this.errorMessage.set(
-          this.extractError(err, 'Failed to save application assignments.'),
-        );
+        this.errorMessage.set(this.extractError(err, 'Failed to save application assignments.'));
       },
-      });
+    });
   }
 
   protected onSubmit(): void {

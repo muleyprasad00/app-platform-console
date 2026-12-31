@@ -25,12 +25,8 @@ export class Dashboard implements OnInit {
   protected readonly authService = inject(AuthService);
   protected readonly quickLinks = computed(() => {
     const role = this.authService.currentUser()?.role;
-    return (
-      this.appConfigService.defaultConfig()?.navigation ?? []
-    ).filter(
-      (item) =>
-        item.pageType !== 'dashboard' &&
-        this.appConfigService.isVisible(item, role),
+    return (this.appConfigService.defaultConfig()?.navigation ?? []).filter(
+      (item) => item.pageType !== 'dashboard' && this.appConfigService.isVisible(item, role),
     );
   });
 
@@ -100,9 +96,7 @@ export class Dashboard implements OnInit {
             of({ error: extractApiError(err, 'Database health check failed.') }),
           ),
         ),
-      applications: this.appService
-        .getApplications()
-        .pipe(catchError(() => of(null))),
+      applications: this.appService.getApplications().pipe(catchError(() => of(null))),
       users: this.userService.getUsers().pipe(catchError(() => of(null))),
     }).subscribe({
       next: ({ health, db, applications, users }) => {

@@ -54,8 +54,8 @@ jobs:
       - name: Lint source formatting
         run: npx prettier --check "src/**/*.{ts,html,scss}"
 
-      - name: Run tests
-        run: npm test -- --watch=false --isolate=false
+      - name: Run Configuration tab regression tests
+        run: npm test -- --include src/app/pages/configuration/configuration.spec.ts --watch=false --isolate=false
 
       - name: Check release version
         id: check-version

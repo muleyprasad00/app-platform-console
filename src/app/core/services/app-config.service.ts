@@ -1,13 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import {
-  Observable,
-  finalize,
-  map,
-  of,
-  shareReplay,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { Observable, finalize, map, of, shareReplay, switchMap, tap } from 'rxjs';
 
 import {
   ApplicationConfiguration,
@@ -34,19 +26,14 @@ export class AppConfigService {
   private defaultApplicationRequest: Observable<string> | null = null;
   private requestSequence = 0;
 
-  private readonly configurationsSignal = signal<
-    Record<string, ApplicationConfiguration>
-  >({});
+  private readonly configurationsSignal = signal<Record<string, ApplicationConfiguration>>({});
   private readonly defaultApplicationIdSignal = signal<string | null>(null);
   readonly defaultApplicationId = this.defaultApplicationIdSignal.asReadonly();
   readonly defaultConfig = computed(() => {
     const appId = this.defaultApplicationIdSignal();
-    return appId ? this.configurationsSignal()[appId] ?? null : null;
+    return appId ? (this.configurationsSignal()[appId] ?? null) : null;
   });
-  loadConfig(
-    appId: string,
-    force = false,
-  ): Observable<ApplicationConfiguration> {
+  loadConfig(appId: string, force = false): Observable<ApplicationConfiguration> {
     if (!appId.trim()) {
       throw new Error('An application ID is required to load configuration.');
     }
@@ -73,26 +60,24 @@ export class AppConfigService {
     this.activeRequest.set(appId, requestId);
 
     let request$: Observable<ApplicationConfiguration>;
-    request$ = this.applicationService
-      .getApplicationConfig(appId)
-      .pipe(
-        map((response) => this.normalizeConfig(appId, response.config)),
-        tap((config) => {
-          if (this.activeRequest.get(appId) === requestId) {
-            this.cache.set(appId, config);
-            this.setCachedConfig(appId, config);
-          }
-        }),
-        finalize(() => {
-          if (this.inFlight.get(appId) === request$) {
-            this.inFlight.delete(appId);
-          }
-          if (this.activeRequest.get(appId) === requestId) {
-            this.activeRequest.delete(appId);
-          }
-        }),
-        shareReplay({ bufferSize: 1, refCount: false }),
-      );
+    request$ = this.applicationService.getApplicationConfig(appId).pipe(
+      map((response) => this.normalizeConfig(appId, response.config)),
+      tap((config) => {
+        if (this.activeRequest.get(appId) === requestId) {
+          this.cache.set(appId, config);
+          this.setCachedConfig(appId, config);
+        }
+      }),
+      finalize(() => {
+        if (this.inFlight.get(appId) === request$) {
+          this.inFlight.delete(appId);
+        }
+        if (this.activeRequest.get(appId) === requestId) {
+          this.activeRequest.delete(appId);
+        }
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
 
     this.inFlight.set(appId, request$);
     return request$;
@@ -149,10 +134,7 @@ export class AppConfigService {
   }
 
   flattenNavigation(items: NavigationItem[]): NavigationItem[] {
-    return items.flatMap((item) => [
-      item,
-      ...this.flattenNavigation(item.children ?? []),
-    ]);
+    return items.flatMap((item) => [item, ...this.flattenNavigation(item.children ?? [])]);
   }
 
   findNavigationPath(
@@ -165,11 +147,7 @@ export class AppConfigService {
       if (this.normalizeRoute(item.route) === this.normalizeRoute(route)) {
         return currentPath;
       }
-      const childPath = this.findNavigationPath(
-        item.children ?? [],
-        route,
-        currentPath,
-      );
+      const childPath = this.findNavigationPath(item.children ?? [], route, currentPath);
       if (childPath) {
         return childPath;
       }
@@ -177,10 +155,7 @@ export class AppConfigService {
     return null;
   }
 
-  private normalizeConfig(
-    appId: string,
-    raw: unknown,
-  ): ApplicationConfiguration {
+  private normalizeConfig(appId: string, raw: unknown): ApplicationConfiguration {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       throw new Error(`Configuration for "${appId}" must be a JSON object.`);
     }
@@ -196,9 +171,11 @@ export class AppConfigService {
       throw new Error(`Configuration for "${appId}" is missing defaultLandingPage.`);
     }
 
-    if (!this.flattenNavigation(navigation).some((item) =>
-      item.id === defaultLandingPage || item.route === defaultLandingPage,
-    )) {
+    if (
+      !this.flattenNavigation(navigation).some(
+        (item) => item.id === defaultLandingPage || item.route === defaultLandingPage,
+      )
+    ) {
       throw new Error(
         `The default landing page "${defaultLandingPage}" is not present in "${appId}" navigation.`,
       );
@@ -225,16 +202,22 @@ export class AppConfigService {
     if (!Array.isArray(iconRoles) || !iconRoles.every((role) => typeof role === 'string')) {
       throw new Error(`Home icon roles for "${appId}" must be an array of strings.`);
     }
-    if (!defaultViewByRole || typeof defaultViewByRole !== 'object' || Array.isArray(defaultViewByRole)) {
+    if (
+      !defaultViewByRole ||
+      typeof defaultViewByRole !== 'object' ||
+      Array.isArray(defaultViewByRole)
+    ) {
       throw new Error(`Home views for "${appId}" must map roles to views.`);
     }
 
-    const views = Object.fromEntries(Object.entries(defaultViewByRole).map(([role, view]) => {
-      if (view !== 'dashboard' && view !== 'applications') {
-        throw new Error(`Home view for role "${role}" in "${appId}" is invalid.`);
-      }
-      return [role, view];
-    })) as ConfiguredHome['defaultViewByRole'];
+    const views = Object.fromEntries(
+      Object.entries(defaultViewByRole).map(([role, view]) => {
+        if (view !== 'dashboard' && view !== 'applications') {
+          throw new Error(`Home view for role "${role}" in "${appId}" is invalid.`);
+        }
+        return [role, view];
+      }),
+    ) as ConfiguredHome['defaultViewByRole'];
     return { sidebarRoles, iconRoles, defaultViewByRole: views };
   }
 
@@ -254,9 +237,7 @@ export class AppConfigService {
     let request$: Observable<string>;
     request$ = this.applicationService.getApplications().pipe(
       map((applications: ApplicationItem[]) => {
-        const defaultApplication = applications.find(
-          (application) => application.is_default,
-        );
+        const defaultApplication = applications.find((application) => application.is_default);
         if (!defaultApplication) {
           throw new Error('No default application is registered in the platform.');
         }
@@ -288,24 +269,19 @@ export class AppConfigService {
     const record = value as Record<string, unknown>;
     const showInLauncher = record['showInLauncher'];
     if (showInLauncher !== undefined && typeof showInLauncher !== 'boolean') {
-      throw new Error(`Configuration field "application.showInLauncher" in "${appId}" must be a boolean.`);
+      throw new Error(
+        `Configuration field "application.showInLauncher" in "${appId}" must be a boolean.`,
+      );
     }
     return {
       name: this.readOptionalString(record['name'], 'application.name', appId),
       icon: this.readOptionalString(record['icon'], 'application.icon', appId),
-      description: this.readOptionalString(
-        record['description'],
-        'application.description',
-        appId,
-      ),
+      description: this.readOptionalString(record['description'], 'application.description', appId),
       showInLauncher,
     };
   }
 
-  private normalizeLayout(
-    value: unknown,
-    appId: string,
-  ): ApplicationConfiguration['layout'] {
+  private normalizeLayout(value: unknown, appId: string): ApplicationConfiguration['layout'] {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       throw new Error(`Configuration for "${appId}" is missing layout settings.`);
     }
@@ -323,11 +299,7 @@ export class AppConfigService {
     return value.map((item, index) => this.normalizeNavigationItem(item, appId, index));
   }
 
-  private normalizeNavigationItem(
-    value: unknown,
-    appId: string,
-    index: number,
-  ): NavigationItem {
+  private normalizeNavigationItem(value: unknown, appId: string, index: number): NavigationItem {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       throw new Error(`Navigation item ${index + 1} in "${appId}" is invalid.`);
     }
@@ -342,7 +314,9 @@ export class AppConfigService {
     const visible = record['visible'];
     const grid = pageType === 'grid' ? this.normalizeGrid(record['grid'], id, appId) : undefined;
     const dashboard =
-      pageType === 'configured-dashboard' && record['dashboard'] && typeof record['dashboard'] === 'object'
+      pageType === 'configured-dashboard' &&
+      record['dashboard'] &&
+      typeof record['dashboard'] === 'object'
         ? (record['dashboard'] as NavigationItem['dashboard'])
         : undefined;
     const detail =
@@ -353,7 +327,10 @@ export class AppConfigService {
     if (route.startsWith('/') || route.split('/').some((part) => part === '..')) {
       throw new Error(`Navigation route "${route}" in "${appId}" must be relative.`);
     }
-    if (roles !== undefined && (!Array.isArray(roles) || !roles.every((role) => typeof role === 'string'))) {
+    if (
+      roles !== undefined &&
+      (!Array.isArray(roles) || !roles.every((role) => typeof role === 'string'))
+    ) {
       throw new Error(`Navigation roles for "${id}" in "${appId}" must be strings.`);
     }
     if (children !== undefined && !Array.isArray(children)) {
@@ -399,10 +376,7 @@ export class AppConfigService {
       this.normalizeGridMode(rawLegacyMode, itemId, appId);
     }
 
-    const api =
-      rawApi !== undefined
-        ? this.normalizeGridApi(rawApi, itemId, appId)
-        : undefined;
+    const api = rawApi !== undefined ? this.normalizeGridApi(rawApi, itemId, appId) : undefined;
     const dataSource =
       rawDataSource !== undefined
         ? this.readRequiredString(rawDataSource, 'grid.dataSource', appId)
@@ -501,31 +475,19 @@ export class AppConfigService {
     return endpoint;
   }
 
-  private normalizeGridMethod(
-    value: unknown,
-    itemId: string,
-    appId: string,
-  ): GridDataSourceMethod {
+  private normalizeGridMethod(value: unknown, itemId: string, appId: string): GridDataSourceMethod {
     if (value === undefined) {
       return 'GET';
     }
     if (typeof value !== 'string' || value.trim().toUpperCase() !== 'GET') {
-      throw new Error(
-        `Grid API method for "${itemId}" in "${appId}" must be "GET".`,
-      );
+      throw new Error(`Grid API method for "${itemId}" in "${appId}" must be "GET".`);
     }
     return 'GET';
   }
 
-  private normalizeGridMode(
-    value: unknown,
-    itemId: string,
-    appId: string,
-  ): GridDataSourceMode {
+  private normalizeGridMode(value: unknown, itemId: string, appId: string): GridDataSourceMode {
     if (value !== 'client' && value !== 'server') {
-      throw new Error(
-        `Grid mode for "${itemId}" in "${appId}" must be "client" or "server".`,
-      );
+      throw new Error(`Grid mode for "${itemId}" in "${appId}" must be "client" or "server".`);
     }
     return value;
   }
@@ -597,9 +559,7 @@ export class AppConfigService {
     appId: string,
   ): GridResponseMappingConfiguration {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      throw new Error(
-        `Grid responseMapping for "${itemId}" in "${appId}" must be an object.`,
-      );
+      throw new Error(`Grid responseMapping for "${itemId}" in "${appId}" must be an object.`);
     }
 
     const record = value as Record<string, unknown>;
@@ -646,11 +606,7 @@ export class AppConfigService {
     return value.trim();
   }
 
-  private readOptionalString(
-    value: unknown,
-    field: string,
-    appId: string,
-  ): string | undefined {
+  private readOptionalString(value: unknown, field: string, appId: string): string | undefined {
     if (value === undefined || value === null) {
       return undefined;
     }

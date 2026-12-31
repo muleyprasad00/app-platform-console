@@ -7,6 +7,8 @@
     "sync:build-version": "node scripts/sync-build-version.js",
     "prebuild": "npm run sync:build-version",
     "build": "ng build",
+    "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\"",
     "create:build-tag": "node scripts/create-build-tag.js",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"

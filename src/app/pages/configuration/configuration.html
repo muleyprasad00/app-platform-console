@@ -2,9 +2,7 @@
   <div class="page-header">
     <div>
       <h2>Configuration</h2>
-      <p class="subtitle">
-        Edit the application configuration in the UI configuration repository.
-      </p>
+      <p class="subtitle">Edit the application configuration in the UI configuration repository.</p>
     </div>
     <button
       type="button"
@@ -69,12 +67,18 @@
 
       @if (selectedAppId() && selectedBranch()) {
         <div class="meta">
-          <span>Branch: <strong>{{ selectedBranch() }}</strong></span>
+          <span
+            >Branch: <strong>{{ selectedBranch() }}</strong></span
+          >
           @if (selectedFile()) {
-            <span>File: <strong>{{ selectedAppId() }}/{{ selectedFile() }}</strong></span>
+            <span
+              >File: <strong>{{ selectedAppId() }}/{{ selectedFile() }}</strong></span
+            >
           }
           @if (fileSha()) {
-            <span>SHA: <code>{{ fileSha()?.slice(0, 7) }}</code></span>
+            <span
+              >SHA: <code>{{ fileSha()?.slice(0, 7) }}</code></span
+            >
           }
         </div>
       }
@@ -106,21 +110,24 @@
 
       <div class="save-bar">
         <div class="editor-actions">
-          <button
-            type="button"
-            class="btn"
-            (click)="formatJson()"
-            [disabled]="!!validationError()"
-          >
+          <button type="button" class="btn" (click)="formatJson()" [disabled]="!!validationError()">
             Format JSON
           </button>
           <button
             type="button"
             class="btn btn-primary"
             (click)="saveConfig()"
-            [disabled]="saving() || !!validationError() || !selectedAppId() || !selectedBranch() || !fileLoadReady()"
+            [disabled]="
+              saving() ||
+              !!validationError() ||
+              !selectedAppId() ||
+              !selectedBranch() ||
+              !fileLoadReady()
+            "
           >
-            {{ saving() ? 'Saving...' : fileExists() ? 'Save Configuration' : 'Create Configuration' }}
+            {{
+              saving() ? 'Saving...' : fileExists() ? 'Save Configuration' : 'Create Configuration'
+            }}
           </button>
         </div>
       </div>

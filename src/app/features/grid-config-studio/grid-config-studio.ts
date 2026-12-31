@@ -2,7 +2,11 @@ import { Component, computed, inject, input, OnInit, output, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import type { ColDef } from 'ag-grid-community';
 
-import type { GridDataRow, GridPageConfiguration, NavigationItem } from '../../core/models/app-config.model';
+import type {
+  GridDataRow,
+  GridPageConfiguration,
+  NavigationItem,
+} from '../../core/models/app-config.model';
 import type {
   GridConfigChatDisplayMessage,
   GridConfigChatResponse,
@@ -35,8 +39,16 @@ export class GridConfigStudio implements OnInit {
   private readonly applicationService = inject(ApplicationService);
   private readonly gridConfigAi = inject(GridConfigAiService);
 
-  readonly temporaryConfig = signal<GridPageConfiguration>({ dataSource: '', columnDefs: [], options: {} });
-  readonly originalConfig = signal<GridPageConfiguration>({ dataSource: '', columnDefs: [], options: {} });
+  readonly temporaryConfig = signal<GridPageConfiguration>({
+    dataSource: '',
+    columnDefs: [],
+    options: {},
+  });
+  readonly originalConfig = signal<GridPageConfiguration>({
+    dataSource: '',
+    columnDefs: [],
+    options: {},
+  });
   readonly currentBranch = signal('Loading...');
   readonly showSaveDialog = signal(false);
   readonly confirmDiscard = signal(false);
@@ -47,7 +59,9 @@ export class GridConfigStudio implements OnInit {
   readonly newColumnField = signal('');
   readonly newColumnHeader = signal('');
   readonly branches = signal<GitHubBranch[]>([]);
-  readonly eligibleBranches = computed(() => this.branches().filter((branch) => branch.name !== 'main'));
+  readonly eligibleBranches = computed(() =>
+    this.branches().filter((branch) => branch.name !== 'main'),
+  );
   readonly targetBranch = signal('');
   readonly baseBranch = signal('');
   readonly newBranchName = signal('');
@@ -61,7 +75,9 @@ export class GridConfigStudio implements OnInit {
   readonly previewVersion = signal(0);
   readonly chatMessages = signal<GridConfigChatDisplayMessage[]>([]);
   readonly conversationHistory = signal<GridConfigChatTurn[]>([]);
-  readonly dirty = computed(() => JSON.stringify(this.originalConfig()) !== JSON.stringify(this.temporaryConfig()));
+  readonly dirty = computed(
+    () => JSON.stringify(this.originalConfig()) !== JSON.stringify(this.temporaryConfig()),
+  );
   readonly rowData = computed(() => getMockGridData(this.temporaryConfig().dataSource) ?? []);
 
   ngOnInit(): void {
@@ -69,7 +85,12 @@ export class GridConfigStudio implements OnInit {
     this.originalConfig.set(original);
     this.temporaryConfig.set(this.cloneGrid(original));
     this.github.getRepository().subscribe({
-      next: (repository) => this.currentBranch.set(repository.default_branch === 'main' ? 'main (no commit allowed)' : repository.default_branch),
+      next: (repository) =>
+        this.currentBranch.set(
+          repository.default_branch === 'main'
+            ? 'main (no commit allowed)'
+            : repository.default_branch,
+        ),
       error: () => this.currentBranch.set('Unknown'),
     });
   }
@@ -124,49 +145,51 @@ export class GridConfigStudio implements OnInit {
     this.chatLoading.set(true);
     this.chatMessages.update((items) => [...items, { role: 'user', content: message }]);
 
-    this.gridConfigAi.chat({
-      message,
-      current_config: this.cloneGrid(this.temporaryConfig()),
-      conversation_history: this.conversationHistory().slice(-40),
-    }).subscribe({
-      next: (result: unknown) => {
-        try {
-          if (!this.isChatResponse(result)) {
-            throw new Error('The AI returned an invalid grid configuration response.');
+    this.gridConfigAi
+      .chat({
+        message,
+        current_config: this.cloneGrid(this.temporaryConfig()),
+        conversation_history: this.conversationHistory().slice(-40),
+      })
+      .subscribe({
+        next: (result: unknown) => {
+          try {
+            if (!this.isChatResponse(result)) {
+              throw new Error('The AI returned an invalid grid configuration response.');
+            }
+            const updatedConfig = this.mergeGridConfiguration(
+              this.temporaryConfig(),
+              result.updated_config,
+            );
+            this.temporaryConfig.set(updatedConfig);
+            this.previewVersion.update((version) => version + 1);
+            this.chatMessages.update((items) => [
+              ...items,
+              { role: 'assistant', content: result.message, changes: result.changes },
+            ]);
+            this.conversationHistory.update((history) => [
+              ...history,
+              { role: 'user', content: message },
+              { role: 'assistant', content: result.message },
+            ]);
+          } catch (error) {
+            this.chatError.set(
+              error instanceof Error
+                ? error.message
+                : 'The AI response could not be validated. Your preview was not changed.',
+            );
+          } finally {
+            this.chatLoading.set(false);
           }
-          const updatedConfig = this.mergeGridConfiguration(
-            this.temporaryConfig(),
-            result.updated_config,
-          );
-          this.temporaryConfig.set(updatedConfig);
-          this.previewVersion.update((version) => version + 1);
-          this.chatMessages.update((items) => [
-            ...items,
-            { role: 'assistant', content: result.message, changes: result.changes },
-          ]);
-          this.conversationHistory.update((history) => [
-            ...history,
-            { role: 'user', content: message },
-            { role: 'assistant', content: result.message },
-          ]);
-        } catch (error) {
-          this.chatError.set(
-            error instanceof Error
-              ? error.message
-              : 'The AI response could not be validated. Your preview was not changed.',
-          );
-        } finally {
+        },
+        error: (error) => {
           this.chatLoading.set(false);
-        }
-      },
-      error: (error) => {
-        this.chatLoading.set(false);
-        this.chatError.set(
-          error?.error?.detail ??
-            'The AI request failed. Your current preview has been preserved.',
-        );
-      },
-    });
+          this.chatError.set(
+            error?.error?.detail ??
+              'The AI request failed. Your current preview has been preserved.',
+          );
+        },
+      });
   }
 
   updateWorking(mutator: (value: GridPageConfiguration) => void): void {
@@ -194,17 +217,23 @@ export class GridConfigStudio implements OnInit {
     this.showAddColumnModal.set(false);
   }
 
-  removeColumn(index: number): void { this.updateWorking((grid) => grid.columnDefs.splice(index, 1)); }
+  removeColumn(index: number): void {
+    this.updateWorking((grid) => grid.columnDefs.splice(index, 1));
+  }
 
   updateColumn(index: number, key: string, value: unknown): void {
-    this.updateWorking((grid) => ((grid.columnDefs[index] as unknown as Record<string, unknown>)[key] = value));
+    this.updateWorking(
+      (grid) => ((grid.columnDefs[index] as unknown as Record<string, unknown>)[key] = value),
+    );
   }
 
   getColumnValue(column: ColDef<GridDataRow>, key: string): unknown {
     return (column as unknown as Record<string, unknown>)[key];
   }
 
-  dragColumn(event: DragEvent, index: number): void { event.dataTransfer?.setData('text/plain', String(index)); }
+  dragColumn(event: DragEvent, index: number): void {
+    event.dataTransfer?.setData('text/plain', String(index));
+  }
 
   dropColumn(event: DragEvent, targetIndex: number): void {
     event.preventDefault();
@@ -224,7 +253,9 @@ export class GridConfigStudio implements OnInit {
   }
 
   getOption(key: string): unknown {
-    return (this.temporaryConfig().options as unknown as Record<string, unknown> | undefined)?.[key];
+    return (this.temporaryConfig().options as unknown as Record<string, unknown> | undefined)?.[
+      key
+    ];
   }
 
   updateDefaultColDef(key: string, value: unknown): void {
@@ -238,7 +269,8 @@ export class GridConfigStudio implements OnInit {
   }
 
   getDefaultColDef(key: string): unknown {
-    const options = this.temporaryConfig().options as unknown as Record<string, unknown> | undefined;
+    const options = this.temporaryConfig().options as unknown as
+      Record<string, unknown> | undefined;
     return (options?.['defaultColDef'] as Record<string, unknown> | undefined)?.[key];
   }
 
@@ -253,7 +285,8 @@ export class GridConfigStudio implements OnInit {
   }
 
   getRowSelection(key: string): unknown {
-    const options = this.temporaryConfig().options as unknown as Record<string, unknown> | undefined;
+    const options = this.temporaryConfig().options as unknown as
+      Record<string, unknown> | undefined;
     return (options?.['rowSelection'] as Record<string, unknown> | undefined)?.[key];
   }
 
@@ -265,8 +298,9 @@ export class GridConfigStudio implements OnInit {
         options['sideBar'] = value ? this.buildSideBar() : false;
         return;
       }
-      const sidebar = (options['sideBar'] && typeof options['sideBar'] === 'object'
-        ? options['sideBar'] : {}) as Record<string, unknown>;
+      const sidebar = (
+        options['sideBar'] && typeof options['sideBar'] === 'object' ? options['sideBar'] : {}
+      ) as Record<string, unknown>;
       sidebar[key] = value;
       options['sideBar'] = sidebar;
     });
@@ -279,7 +313,9 @@ export class GridConfigStudio implements OnInit {
       : undefined;
   }
 
-  private buildSideBar(): Record<string, unknown> { return { toolPanels: ['columns', 'filters'], defaultToolPanel: 'columns' }; }
+  private buildSideBar(): Record<string, unknown> {
+    return { toolPanels: ['columns', 'filters'], defaultToolPanel: 'columns' };
+  }
 
   openSaveDialog(): void {
     this.errorMessage.set('');
@@ -311,7 +347,7 @@ export class GridConfigStudio implements OnInit {
     this.saveMode.set(mode);
     this.errorMessage.set('');
     this.newBranchCreated.set(false);
-    this.targetBranch.set(mode === 'existing' ? this.eligibleBranches()[0]?.name ?? '' : '');
+    this.targetBranch.set(mode === 'existing' ? (this.eligibleBranches()[0]?.name ?? '') : '');
   }
 
   canCommit(): boolean {
@@ -319,13 +355,17 @@ export class GridConfigStudio implements OnInit {
     if (this.saveMode() === 'existing') {
       return this.eligibleBranches().some((branch) => branch.name === this.targetBranch());
     }
-    return this.saveMode() === 'new' &&
+    return (
+      this.saveMode() === 'new' &&
       this.newBranchCreated() &&
       !this.isMainBranch(this.targetBranch()) &&
-      this.eligibleBranches().some((branch) => branch.name === this.targetBranch());
+      this.eligibleBranches().some((branch) => branch.name === this.targetBranch())
+    );
   }
 
-  closeSaveDialog(): void { if (!this.saving()) this.showSaveDialog.set(false); }
+  closeSaveDialog(): void {
+    if (!this.saving()) this.showSaveDialog.set(false);
+  }
 
   createBranch(): void {
     if (this.saving()) return;
@@ -345,13 +385,22 @@ export class GridConfigStudio implements OnInit {
     this.github.createBranch({ branch_name: name, source_branch: base }).subscribe({
       next: (branch) => {
         this.saving.set(false);
-        if (this.isMainBranch(branch.name)) { this.errorMessage.set('Main cannot be selected as a target branch.'); return; }
-        this.branches.update((items) => [...items.filter((item) => item.name !== branch.name), branch]);
+        if (this.isMainBranch(branch.name)) {
+          this.errorMessage.set('Main cannot be selected as a target branch.');
+          return;
+        }
+        this.branches.update((items) => [
+          ...items.filter((item) => item.name !== branch.name),
+          branch,
+        ]);
         this.targetBranch.set(branch.name);
         this.newBranchCreated.set(true);
         this.newBranchName.set('');
       },
-      error: (error) => { this.saving.set(false); this.errorMessage.set(error?.error?.detail ?? 'Could not create the branch.'); },
+      error: (error) => {
+        this.saving.set(false);
+        this.errorMessage.set(error?.error?.detail ?? 'Could not create the branch.');
+      },
     });
   }
 
@@ -372,7 +421,9 @@ export class GridConfigStudio implements OnInit {
           updatedContent = this.updateSelectedGrid(file.content);
         } catch (error) {
           this.saving.set(false);
-          this.errorMessage.set(error instanceof Error ? error.message : 'The selected grid could not be updated.');
+          this.errorMessage.set(
+            error instanceof Error ? error.message : 'The selected grid could not be updated.',
+          );
           return;
         }
 
@@ -404,7 +455,8 @@ export class GridConfigStudio implements OnInit {
                 error: (error) => {
                   this.saving.set(false);
                   this.errorMessage.set(
-                    error?.error?.detail ?? 'Configuration was saved, but the saved application config could not be reloaded.',
+                    error?.error?.detail ??
+                      'Configuration was saved, but the saved application config could not be reloaded.',
                   );
                 },
               });
@@ -412,7 +464,8 @@ export class GridConfigStudio implements OnInit {
             error: (error) => {
               this.saving.set(false);
               this.errorMessage.set(
-                error?.error?.detail ?? 'The configuration could not be saved. Your changes are preserved.',
+                error?.error?.detail ??
+                  'The configuration could not be saved. Your changes are preserved.',
               );
             },
           });
@@ -430,7 +483,9 @@ export class GridConfigStudio implements OnInit {
     const updated = JSON.parse(JSON.stringify(content)) as Record<string, unknown>;
     const matches = this.findNavigationMatches(updated['navigation']);
     if (matches.length !== 1) {
-      throw new Error(`Expected one navigation item with id "${this.page().id}" in the latest branch configuration.`);
+      throw new Error(
+        `Expected one navigation item with id "${this.page().id}" in the latest branch configuration.`,
+      );
     }
 
     const navigationItem = matches[0];
@@ -490,9 +545,7 @@ export class GridConfigStudio implements OnInit {
       typeof config['dataSource'] !== 'string' ||
       !Array.isArray(config['columnDefs']) ||
       !config['columnDefs'].every((column) => this.isRecord(column)) ||
-      ('options' in config &&
-        config['options'] !== undefined &&
-        !this.isRecord(config['options']))
+      ('options' in config && config['options'] !== undefined && !this.isRecord(config['options']))
     ) {
       return false;
     }
@@ -523,9 +576,10 @@ export class GridConfigStudio implements OnInit {
     }
 
     merged['columnDefs'] = updated.columnDefs.map((column) => {
-      const existing = typeof column.field === 'string'
-        ? current.columnDefs.find((candidate) => candidate.field === column.field)
-        : undefined;
+      const existing =
+        typeof column.field === 'string'
+          ? current.columnDefs.find((candidate) => candidate.field === column.field)
+          : undefined;
       return this.mergeRecords(existing ?? {}, column);
     });
 
@@ -547,5 +601,7 @@ export class GridConfigStudio implements OnInit {
     return merged;
   }
 
-  private cloneGrid(grid: GridPageConfiguration): GridPageConfiguration { return JSON.parse(JSON.stringify(grid)) as GridPageConfiguration; }
+  private cloneGrid(grid: GridPageConfiguration): GridPageConfiguration {
+    return JSON.parse(JSON.stringify(grid)) as GridPageConfiguration;
+  }
 }

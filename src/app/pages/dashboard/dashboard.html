@@ -9,11 +9,7 @@
     </button>
   </div>
 
-  <app-alert-message
-    type="error"
-    [message]="errorMessage()"
-    (dismissed)="errorMessage.set('')"
-  />
+  <app-alert-message type="error" [message]="errorMessage()" (dismissed)="errorMessage.set('')" />
 
   <div class="stats-grid">
     <div class="stat-card">
@@ -28,7 +24,9 @@
 
     <div class="stat-card">
       <span class="stat-label">Users</span>
-      <strong class="stat-value">{{ loading() || usersCount() === null ? '—' : usersCount() }}</strong>
+      <strong class="stat-value">{{
+        loading() || usersCount() === null ? '—' : usersCount()
+      }}</strong>
     </div>
 
     <div class="stat-card">

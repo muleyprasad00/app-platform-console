@@ -8,17 +8,11 @@
       <button type="button" class="btn" (click)="loadUsers()" [disabled]="loading()">
         Refresh
       </button>
-      <button type="button" class="btn btn-primary" (click)="openCreateForm()">
-        Add User
-      </button>
+      <button type="button" class="btn btn-primary" (click)="openCreateForm()">Add User</button>
     </div>
   </div>
 
-  <app-alert-message
-    type="error"
-    [message]="errorMessage()"
-    (dismissed)="errorMessage.set('')"
-  />
+  <app-alert-message type="error" [message]="errorMessage()" (dismissed)="errorMessage.set('')" />
 
   <app-alert-message
     type="success"
@@ -134,7 +128,8 @@
                   [name]="'default-application-' + user.id"
                   [checked]="
                     app.is_default
-                      ? defaultApplicationId() === '' || defaultApplicationId() === app.id.toString()
+                      ? defaultApplicationId() === '' ||
+                        defaultApplicationId() === app.id.toString()
                       : defaultApplicationId() === app.id.toString()
                   "
                   [attr.aria-label]="'Set ' + app.name + ' as the default application'"
@@ -146,7 +141,8 @@
           }
         </div>
         <span class="assignment-meta">
-          Select a radio button to choose the default application. The platform default is used unless another app is selected.
+          Select a radio button to choose the default application. The platform default is used
+          unless another app is selected.
         </span>
       }
 
@@ -206,15 +202,9 @@
                 <button type="button" class="btn btn-sm" (click)="openAssignments(user)">
                   Apps &amp; Default
                 </button>
-                <button type="button" class="btn btn-sm" (click)="openEditForm(user)">
-                  Edit
-                </button>
+                <button type="button" class="btn btn-sm" (click)="openEditForm(user)">Edit</button>
                 @if (isSuperAdmin()) {
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-danger"
-                    (click)="onDelete(user)"
-                  >
+                  <button type="button" class="btn btn-sm btn-danger" (click)="onDelete(user)">
                     Delete
                   </button>
                 }
@@ -230,7 +220,13 @@
 @if (pendingDelete(); as user) {
   <app-confirm-dialog
     title="Delete user?"
-    [message]="'Delete user &quot;' + user.name + '&quot; (' + user.email + ')? This action cannot be undone.'"
+    [message]="
+      'Delete user &quot;' +
+      user.name +
+      '&quot; (' +
+      user.email +
+      ')? This action cannot be undone.'
+    "
     confirmText="Delete user"
     [danger]="true"
     [busy]="deleting()"

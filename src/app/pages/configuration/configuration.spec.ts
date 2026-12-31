@@ -49,9 +49,7 @@ describe('Configuration', () => {
     const githubService = {
       getBranches: vi.fn(() => of([{ name: 'main' }, { name: 'feature/ui' }])),
       getRepository: vi.fn(() => of({ default_branch: 'main' })),
-      getConfigFiles: vi.fn(() =>
-        of(['config.json', 'navigation.json']),
-      ),
+      getConfigFiles: vi.fn(() => of(['config.json', 'navigation.json'])),
       getConfigFile: vi.fn((application: string, filename: string, branch: string) =>
         of({
           application,
@@ -90,9 +88,7 @@ describe('Configuration', () => {
     selector: string,
     value: string,
   ): void {
-    const select = fixture.nativeElement.querySelector(
-      selector,
-    ) as HTMLSelectElement;
+    const select = fixture.nativeElement.querySelector(selector) as HTMLSelectElement;
     select.value = value;
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -104,10 +100,7 @@ describe('Configuration', () => {
     selectValue(fixture, '#config-app', 'construction');
     selectValue(fixture, '#config-branch', 'feature/ui');
 
-    expect(githubService.getConfigFiles).toHaveBeenLastCalledWith(
-      'construction',
-      'feature/ui',
-    );
+    expect(githubService.getConfigFiles).toHaveBeenLastCalledWith('construction', 'feature/ui');
     expect(githubService.getConfigFile).toHaveBeenLastCalledWith(
       'construction',
       'config.json',
@@ -120,9 +113,7 @@ describe('Configuration', () => {
 
     selectValue(fixture, '#config-branch', 'feature/ui');
     selectValue(fixture, '#config-file', 'navigation.json');
-    fixture.nativeElement
-      .querySelector('.btn-primary')
-      .dispatchEvent(new Event('click'));
+    fixture.nativeElement.querySelector('.btn-primary').dispatchEvent(new Event('click'));
 
     expect(githubService.saveConfigFile).toHaveBeenCalledWith(
       'platform',
@@ -138,14 +129,9 @@ describe('Configuration', () => {
   it('saves config.json through the application config endpoint', () => {
     const { fixture, githubService, applicationService, appConfigService } = setup();
 
-    fixture.nativeElement
-      .querySelector('.btn-primary')
-      .dispatchEvent(new Event('click'));
+    fixture.nativeElement.querySelector('.btn-primary').dispatchEvent(new Event('click'));
 
-    expect(applicationService.updateApplicationConfig).toHaveBeenCalledWith(
-      'platform',
-      uiConfig,
-    );
+    expect(applicationService.updateApplicationConfig).toHaveBeenCalledWith('platform', uiConfig);
     expect(githubService.saveConfigFile).not.toHaveBeenCalled();
     expect(appConfigService.cacheConfig).toHaveBeenCalledWith('platform', uiConfig);
   });

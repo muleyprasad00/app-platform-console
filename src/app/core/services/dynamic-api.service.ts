@@ -29,9 +29,9 @@ export class DynamicApiService {
       }
     }
 
-    return this.http.get<unknown>(url, { params }).pipe(
-      map((response) => this.mapResponse<T>(response, api)),
-    );
+    return this.http
+      .get<unknown>(url, { params })
+      .pipe(map((response) => this.mapResponse<T>(response, api)));
   }
 
   sendRequest<T = unknown>(
@@ -70,15 +70,12 @@ export class DynamicApiService {
 
     const rawItems = itemsPath ? this.readPath(response, itemsPath) : undefined;
     if (!Array.isArray(rawItems)) {
-      throw new Error(
-        `API response does not contain an array at path "${itemsPath ?? '(root)'}".`,
-      );
+      throw new Error(`API response does not contain an array at path "${itemsPath ?? '(root)'}".`);
     }
 
     const rawTotal = totalPath ? this.readPath(response, totalPath) : rawItems.length;
-    const total = typeof rawTotal === 'number' && Number.isFinite(rawTotal)
-      ? rawTotal
-      : rawItems.length;
+    const total =
+      typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : rawItems.length;
 
     return { items: rawItems as T[], total };
   }

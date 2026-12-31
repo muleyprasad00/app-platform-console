@@ -3,7 +3,9 @@
   width: var(--sidebar-width);
   height: 100%;
   flex: 0 0 var(--sidebar-width);
-  transition: width 0.2s ease, flex-basis 0.2s ease;
+  transition:
+    width 0.2s ease,
+    flex-basis 0.2s ease;
 }
 
 :host(.sidebar-collapsed) {
@@ -23,7 +25,9 @@
   color: var(--color-text-inverse);
   display: flex;
   flex-direction: column;
-  transition: width 0.2s ease, transform 0.2s ease;
+  transition:
+    width 0.2s ease,
+    transform 0.2s ease;
   flex: 0 0 auto;
 }
 

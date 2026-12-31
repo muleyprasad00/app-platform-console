@@ -27,31 +27,31 @@ export class ApplicationLanding implements OnInit {
   private readonly launcherRequested = signal(false);
   protected readonly showApplicationLauncher = computed(() => {
     const role = this.authService.currentUser()?.role;
-    return this.launcherRequested() && !!role &&
-      !!this.appConfigService.defaultConfig()?.home?.iconRoles.includes(role);
+    return (
+      this.launcherRequested() &&
+      !!role &&
+      !!this.appConfigService.defaultConfig()?.home?.iconRoles.includes(role)
+    );
   });
   protected readonly defaultHomeView = computed(() => {
     const role = this.authService.currentUser()?.role;
-    return role
-      ? this.appConfigService.defaultConfig()?.home?.defaultViewByRole[role]
-      : undefined;
+    return role ? this.appConfigService.defaultConfig()?.home?.defaultViewByRole[role] : undefined;
   });
 
   protected readonly applications = signal<ApplicationItem[]>([]);
-  protected readonly applicationMetadata = signal<
-    Record<string, ConfiguredApplicationMetadata>
-  >({});
+  protected readonly applicationMetadata = signal<Record<string, ConfiguredApplicationMetadata>>(
+    {},
+  );
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal('');
   protected readonly visibleApplications = computed(() =>
     this.applications()
-      .filter((application) =>
-        this.applicationMetadata()[application.app_id]?.showInLauncher !== false,
+      .filter(
+        (application) => this.applicationMetadata()[application.app_id]?.showInLauncher !== false,
       )
       .sort(
         (left, right) =>
-          Number(this.applicationIsDefault(right)) -
-          Number(this.applicationIsDefault(left)),
+          Number(this.applicationIsDefault(right)) - Number(this.applicationIsDefault(left)),
       ),
   );
 
@@ -68,14 +68,14 @@ export class ApplicationLanding implements OnInit {
       next: (config) => {
         configReady = true;
         if (!config.home) {
-          this.errorMessage.set('Home settings are missing from the default application configuration.');
+          this.errorMessage.set(
+            'Home settings are missing from the default application configuration.',
+          );
           this.loading.set(false);
           return;
         }
         const role = this.authService.currentUser()?.role;
-        const defaultView = role
-          ? config.home?.defaultViewByRole[role]
-          : undefined;
+        const defaultView = role ? config.home?.defaultViewByRole[role] : undefined;
         const showLauncher = this.showApplicationLauncher();
         this.shouldRedirectToDefault = !showLauncher && defaultView === 'applications';
         if (showLauncher || defaultView === 'applications') {
@@ -116,9 +116,7 @@ export class ApplicationLanding implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.errorMessage.set(
-          extractApiError(err, 'Could not load your assigned applications.'),
-        );
+        this.errorMessage.set(extractApiError(err, 'Could not load your assigned applications.'));
       },
     });
   }
@@ -158,9 +156,7 @@ export class ApplicationLanding implements OnInit {
       }
       this.applicationMetadata.set(metadata);
 
-      const failures = results
-        .filter((result) => result.error)
-        .map((result) => result.error);
+      const failures = results.filter((result) => result.error).map((result) => result.error);
       if (failures.length) {
         this.errorMessage.set(failures.join(' '));
       }

@@ -22,7 +22,8 @@ export class DynamicNavigation {
   protected readonly visibleItems = computed(() => {
     const role = this.authService.currentUser()?.role;
     return this.items().filter(
-      (item) => item.visible !== false && (!item.roles?.length || (!!role && item.roles.includes(role))),
+      (item) =>
+        item.visible !== false && (!item.roles?.length || (!!role && item.roles.includes(role))),
     );
   });
 

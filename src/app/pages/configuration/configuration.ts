@@ -3,15 +3,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable, forkJoin } from 'rxjs';
 
-import {
-  ApplicationItem,
-  GitHubBranch,
-  GitHubRepository,
-} from '../../core/models/platform.model';
-import {
-  AppConfigService,
-  UI_CONFIG_FILENAME,
-} from '../../core/services/app-config.service';
+import { ApplicationItem, GitHubBranch, GitHubRepository } from '../../core/models/platform.model';
+import { AppConfigService, UI_CONFIG_FILENAME } from '../../core/services/app-config.service';
 import { ApplicationService } from '../../core/services/application.service';
 import { GitHubService } from '../../core/services/github.service';
 import { extractApiError } from '../../core/utils/api-error.util';
@@ -197,30 +190,29 @@ export class Configuration implements OnInit {
             message: `Update ${filename} for ${appId} on ${branch}`,
           });
 
-    saveRequest
-      .subscribe({
-        next: (response) => {
-          if (filename === UI_CONFIG_FILENAME || branch === this.defaultBranch()) {
-            this.appConfigService.cacheConfig(appId, parsed);
-          }
-          this.selectedFile.set(filename);
-          if (!this.files().includes(filename)) {
-            this.files.update((files) => [...files, filename].sort());
-          }
-          this.fileExists.set(true);
-          this.fileSha.set(response.commit_sha ?? null);
-          this.saving.set(false);
-          this.successMessage.set(filename === UI_CONFIG_FILENAME
+    saveRequest.subscribe({
+      next: (response) => {
+        if (filename === UI_CONFIG_FILENAME || branch === this.defaultBranch()) {
+          this.appConfigService.cacheConfig(appId, parsed);
+        }
+        this.selectedFile.set(filename);
+        if (!this.files().includes(filename)) {
+          this.files.update((files) => [...files, filename].sort());
+        }
+        this.fileExists.set(true);
+        this.fileSha.set(response.commit_sha ?? null);
+        this.saving.set(false);
+        this.successMessage.set(
+          filename === UI_CONFIG_FILENAME
             ? `Configuration saved for "${appId}".`
-            : `Configuration ${response.operation} in "${branch}".`);
-        },
-        error: (err: unknown) => {
-          this.saving.set(false);
-          this.errorMessage.set(
-            extractApiError(err, `Failed to save configuration for "${appId}".`),
-          );
-        },
-      });
+            : `Configuration ${response.operation} in "${branch}".`,
+        );
+      },
+      error: (err: unknown) => {
+        this.saving.set(false);
+        this.errorMessage.set(extractApiError(err, `Failed to save configuration for "${appId}".`));
+      },
+    });
   }
 
   private loadBranchConfig(appId: string, branch: string): void {
@@ -229,41 +221,36 @@ export class Configuration implements OnInit {
     this.errorMessage.set('');
     this.validationError.set('');
 
-    this.githubService
-      .getConfigFiles(appId, branch)
-      .subscribe({
-        next: (files) => {
-          this.files.set(files);
-          const filename =
-            files.find((file) => file === this.selectedFile()) ??
-            files.find((file) => file === UI_CONFIG_FILENAME) ??
-            files[0] ??
-            '';
-          this.selectedFile.set(filename);
-          if (filename) {
-            this.loadFileContent(appId, filename, branch);
-          } else {
-            this.clearEditor();
-            this.fileLoadReady.set(true);
-            this.loadingConfig.set(false);
-            this.errorMessage.set(
-              `No JSON configuration files were found for "${appId}" on "${branch}".`,
-            );
-          }
-        },
-        error: (err: unknown) => {
-          this.files.set([]);
-          this.selectedFile.set('');
+    this.githubService.getConfigFiles(appId, branch).subscribe({
+      next: (files) => {
+        this.files.set(files);
+        const filename =
+          files.find((file) => file === this.selectedFile()) ??
+          files.find((file) => file === UI_CONFIG_FILENAME) ??
+          files[0] ??
+          '';
+        this.selectedFile.set(filename);
+        if (filename) {
+          this.loadFileContent(appId, filename, branch);
+        } else {
           this.clearEditor();
+          this.fileLoadReady.set(true);
           this.loadingConfig.set(false);
           this.errorMessage.set(
-            extractApiError(
-              err,
-              `Failed to list configuration files for "${appId}" on "${branch}".`,
-            ),
+            `No JSON configuration files were found for "${appId}" on "${branch}".`,
           );
-        },
-      });
+        }
+      },
+      error: (err: unknown) => {
+        this.files.set([]);
+        this.selectedFile.set('');
+        this.clearEditor();
+        this.loadingConfig.set(false);
+        this.errorMessage.set(
+          extractApiError(err, `Failed to list configuration files for "${appId}" on "${branch}".`),
+        );
+      },
+    });
   }
 
   private loadFileContent(appId: string, filename: string, branch: string): void {

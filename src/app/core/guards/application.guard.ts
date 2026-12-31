@@ -19,9 +19,9 @@ export const applicationGuard: CanActivateFn = (route) => {
     return appId === configuredDefault ? true : router.createUrlTree(['/home']);
   }
   return appConfigService.loadDefaultConfig().pipe(
-    map(() => appId === appConfigService.defaultApplicationId()
-      ? true
-      : router.createUrlTree(['/home'])),
+    map(() =>
+      appId === appConfigService.defaultApplicationId() ? true : router.createUrlTree(['/home']),
+    ),
     catchError(() => of(router.createUrlTree(['/home']))),
   );
 };

@@ -35,9 +35,7 @@ export class ConfiguredDetailPage {
         next: (response) => this.record.set(response),
         error: (err: unknown) => {
           this.record.set(null);
-          this.errorMessage.set(
-            extractApiError(err, `Failed to load details from "${endpoint}".`),
-          );
+          this.errorMessage.set(extractApiError(err, `Failed to load details from "${endpoint}".`));
         },
       });
     });

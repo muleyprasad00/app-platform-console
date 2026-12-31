@@ -7,12 +7,7 @@
   >
     <span class="alert-text">{{ message() }}</span>
     @if (dismissible()) {
-      <button
-        type="button"
-        class="dismiss-btn"
-        aria-label="Dismiss message"
-        (click)="onDismiss()"
-      >
+      <button type="button" class="dismiss-btn" aria-label="Dismiss message" (click)="onDismiss()">
         &times;
       </button>
     }

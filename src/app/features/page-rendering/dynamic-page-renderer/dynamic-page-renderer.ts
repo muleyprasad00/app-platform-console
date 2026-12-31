@@ -1,13 +1,5 @@
 import { NgComponentOutlet } from '@angular/common';
-import {
-  Component,
-  DestroyRef,
-  OnInit,
-  Type,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { Component, DestroyRef, OnInit, Type, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
@@ -56,8 +48,8 @@ export class DynamicPageRenderer implements OnInit {
   protected readonly pageComponent = signal<Type<unknown> | null>(null);
   protected readonly componentInputs = computed(() => {
     const page = this.selectedPage();
-    const appIdFromRoute = this.route.snapshot.paramMap.get('appId')
-      ?? this.appConfigService.defaultApplicationId();
+    const appIdFromRoute =
+      this.route.snapshot.paramMap.get('appId') ?? this.appConfigService.defaultApplicationId();
     return page?.pageType === 'content' ||
       page?.pageType === 'grid' ||
       page?.pageType === 'configured-dashboard' ||
@@ -96,8 +88,7 @@ export class DynamicPageRenderer implements OnInit {
         if (requestId !== this.requestId) {
           return;
         }
-        const appId =
-          appIdFromRoute ?? this.appConfigService.defaultApplicationId();
+        const appId = appIdFromRoute ?? this.appConfigService.defaultApplicationId();
         if (!appId) {
           this.errorMessage.set('The default application could not be resolved.');
           this.loading.set(false);
