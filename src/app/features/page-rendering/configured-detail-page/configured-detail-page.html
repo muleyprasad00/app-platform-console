@@ -1,0 +1,21 @@
+<section class="detail-page">
+  <header class="page-header">
+    <h2>{{ page().title ?? page().label }}</h2>
+    @if (page().description) {
+      <p class="subtitle">{{ page().description }}</p>
+    }
+  </header>
+
+  @if (errorMessage()) {
+    <div class="error-state" role="alert">{{ errorMessage() }}</div>
+  } @else if (record()) {
+    <dl class="detail-grid">
+      @for (field of page().detail?.fields ?? []; track field.field) {
+        <div class="detail-item">
+          <dt>{{ field.label }}</dt>
+          <dd>{{ formatValue(field) }}</dd>
+        </div>
+      }
+    </dl>
+  }
+</section>

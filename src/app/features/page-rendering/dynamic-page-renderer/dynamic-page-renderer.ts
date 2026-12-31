@@ -22,12 +22,16 @@ import { Dashboard } from '../../../pages/dashboard/dashboard';
 import { GitHub } from '../../../pages/github/github';
 import { Users } from '../../../pages/users/users';
 import { ConfiguredContentPage } from '../configured-content-page/configured-content-page';
+import { ConfiguredDashboardPage } from '../configured-dashboard-page/configured-dashboard-page';
+import { ConfiguredDetailPage } from '../configured-detail-page/configured-detail-page';
 
 const PAGE_COMPONENTS: Record<string, Type<unknown>> = {
   applications: Applications,
   configuration: Configuration,
+  'configured-dashboard': ConfiguredDashboardPage,
   content: ConfiguredContentPage,
   dashboard: Dashboard,
+  detail: ConfiguredDetailPage,
   github: GitHub,
   users: Users,
 };
@@ -54,7 +58,10 @@ export class DynamicPageRenderer implements OnInit {
     const page = this.selectedPage();
     const appIdFromRoute = this.route.snapshot.paramMap.get('appId')
       ?? this.appConfigService.defaultApplicationId();
-    return page?.pageType === 'content' || page?.pageType === 'grid'
+    return page?.pageType === 'content' ||
+      page?.pageType === 'grid' ||
+      page?.pageType === 'configured-dashboard' ||
+      page?.pageType === 'detail'
       ? { page, appId: appIdFromRoute }
       : {};
   });

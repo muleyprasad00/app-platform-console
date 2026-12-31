@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { AgGridAngular } from 'ag-grid-angular';
 import {
   ClientSideRowModelModule,
@@ -63,6 +63,7 @@ export class DataGrid {
   readonly columnDefs = input.required<GridOptions<GridDataRow>['columnDefs']>();
   readonly rowData = input.required<GridDataRow[]>();
   readonly gridOptions = input<GridOptions<GridDataRow>>({});
+  readonly rowSelected = output<GridDataRow | null>();
 
   protected readonly theme = themeQuartz;
   protected readonly api = signal<GridApi<GridDataRow> | null>(null);
@@ -74,6 +75,9 @@ export class DataGrid {
       ...this.gridOptions().defaultColDef,
     },
     ...this.gridOptions(),
+    onRowClicked: (event) => {
+      this.rowSelected.emit(event.data ?? null);
+    },
   }));
 
   protected onGridReady(event: GridReadyEvent<GridDataRow>): void {

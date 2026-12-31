@@ -1,0 +1,21 @@
+<section class="dashboard-page">
+  <header class="page-header">
+    <h2>{{ page().title ?? page().label }}</h2>
+    @if (page().description) {
+      <p class="subtitle">{{ page().description }}</p>
+    }
+  </header>
+
+  @if (errorMessage()) {
+    <div class="error-state" role="alert">{{ errorMessage() }}</div>
+  } @else if (data()) {
+    <div class="widget-grid">
+      @for (widget of page().dashboard?.widgets ?? []; track widget.valueField) {
+        <article class="kpi-card">
+          <span class="kpi-label">{{ widget.title }}</span>
+          <strong class="kpi-value">{{ formatValue(widget) }}</strong>
+        </article>
+      }
+    </div>
+  }
+</section>

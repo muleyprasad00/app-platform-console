@@ -6,9 +6,16 @@
         <p class="subtitle">{{ page().description }}</p>
       }
     </div>
-    @if (page().pageType === 'grid') {
-      <button type="button" class="update-button" (click)="openStudio()">Update Configuration</button>
-    }
+    <div class="header-actions">
+      @for (action of visibleToolbarActions(); track action.id) {
+        <button type="button" class="action-button" (click)="openAction(action)">
+          {{ action.label }}
+        </button>
+      }
+      @if (page().pageType === 'grid' && authService.isSuperAdmin()) {
+        <button type="button" class="update-button" (click)="openStudio()">Update Configuration</button>
+      }
+    </div>
   </header>
 
   @if (dataSourceError()) {
@@ -16,15 +23,40 @@
   } @else if (grid(); as settings) {
     @if (rowData(); as rows) {
       <app-data-grid
-        [columnDefs]="settings.columnDefs"
+        [columnDefs]="resolvedColumnDefs()"
         [rowData]="rows"
         [gridOptions]="settings.options ?? {}"
+        (rowSelected)="onRowSelected($event)"
       />
     }
   } @else {
     <div class="empty-state error-state" role="alert">
       Grid settings are missing from this page configuration.
     </div>
+  }
+
+  @if (activeAction(); as action) {
+    <app-dynamic-form-dialog
+      [title]="action.label"
+      [fields]="action.fields ?? []"
+      [initialValue]="actionInitialValue()"
+      [saving]="actionSaving()"
+      [errorMessage]="actionError()"
+      (submitted)="submitAction($event)"
+      (closed)="closeAction()"
+    />
+  }
+
+  @if (pendingDelete(); as pending) {
+    <app-confirm-dialog
+      [title]="pending.action.label"
+      [message]="pending.action.confirmMessage ?? 'Are you sure you want to delete this record?'"
+      confirmText="Delete"
+      [danger]="true"
+      [busy]="actionSaving()"
+      (confirmed)="confirmDelete()"
+      (cancelled)="cancelDelete()"
+    />
   }
 
   @if (studioOpen() && grid(); as settings) {

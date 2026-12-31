@@ -12,7 +12,12 @@ import {
 import {
   ApplicationConfiguration,
   ConfiguredHome,
+  GridApiDataSourceConfiguration,
+  GridDataSourceMethod,
+  GridDataSourceMode,
   GridPageConfiguration,
+  GridPaginationConfiguration,
+  GridResponseMappingConfiguration,
   NavigationItem,
 } from '../models/app-config.model';
 import { ApplicationItem } from '../models/platform.model';
@@ -336,6 +341,14 @@ export class AppConfigService {
     const children = record['children'];
     const visible = record['visible'];
     const grid = pageType === 'grid' ? this.normalizeGrid(record['grid'], id, appId) : undefined;
+    const dashboard =
+      pageType === 'configured-dashboard' && record['dashboard'] && typeof record['dashboard'] === 'object'
+        ? (record['dashboard'] as NavigationItem['dashboard'])
+        : undefined;
+    const detail =
+      pageType === 'detail' && record['detail'] && typeof record['detail'] === 'object'
+        ? (record['detail'] as NavigationItem['detail'])
+        : undefined;
 
     if (route.startsWith('/') || route.split('/').some((part) => part === '..')) {
       throw new Error(`Navigation route "${route}" in "${appId}" must be relative.`);
@@ -361,6 +374,8 @@ export class AppConfigService {
       title: this.readOptionalString(record['title'], 'title', appId),
       description: this.readOptionalString(record['description'], 'description', appId),
       grid,
+      ...(dashboard ? { dashboard } : {}),
+      ...(detail ? { detail } : {}),
       children: children?.map((child, childIndex) =>
         this.normalizeNavigationItem(child, appId, childIndex),
       ),
@@ -373,9 +388,27 @@ export class AppConfigService {
     }
 
     const record = value as Record<string, unknown>;
-    const dataSource = this.readRequiredString(record['dataSource'], 'grid.dataSource', appId);
+    const rawDataSource = record['dataSource'];
+    const rawApi = record['api'];
+    const rawLegacyMode = record['mode'];
     const columnDefs = record['columnDefs'];
     const options = record['options'];
+
+    // Validate legacy top-level mode only when present; api.mode is authoritative when api exists.
+    if (rawLegacyMode !== undefined && rawApi === undefined) {
+      this.normalizeGridMode(rawLegacyMode, itemId, appId);
+    }
+
+    const api =
+      rawApi !== undefined
+        ? this.normalizeGridApi(rawApi, itemId, appId)
+        : undefined;
+    const dataSource =
+      rawDataSource !== undefined
+        ? this.readRequiredString(rawDataSource, 'grid.dataSource', appId)
+        : api
+          ? api.endpoint
+          : this.readRequiredString(rawDataSource, 'grid.dataSource', appId);
 
     if (
       !Array.isArray(columnDefs) ||
@@ -402,8 +435,207 @@ export class AppConfigService {
 
     return {
       dataSource,
+      ...(api ? { api } : {}),
+      ...(Array.isArray(record['actions'])
+        ? { actions: record['actions'] as GridPageConfiguration['actions'] }
+        : {}),
       columnDefs: columnDefs as GridPageConfiguration['columnDefs'],
       options: options as GridPageConfiguration['options'],
+    };
+  }
+
+  private normalizeGridApi(
+    value: unknown,
+    itemId: string,
+    appId: string,
+  ): GridApiDataSourceConfiguration {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error(`Grid API data source for "${itemId}" in "${appId}" must be an object.`);
+    }
+
+    const record = value as Record<string, unknown>;
+    const endpoint = this.normalizeRelativeEndpoint(record['endpoint'], itemId, appId);
+    const method = this.normalizeGridMethod(record['method'], itemId, appId);
+    const mode =
+      record['mode'] !== undefined
+        ? this.normalizeGridMode(record['mode'], itemId, appId)
+        : 'client';
+    const pagination =
+      record['pagination'] !== undefined
+        ? this.normalizeGridPagination(record['pagination'], itemId, appId)
+        : this.defaultGridPagination();
+    const responseMapping =
+      record['responseMapping'] !== undefined
+        ? this.normalizeGridResponseMapping(record['responseMapping'], itemId, appId)
+        : undefined;
+
+    if (mode === 'server' && pagination.enabled) {
+      if (!responseMapping?.itemsPath || !responseMapping?.totalPath) {
+        throw new Error(
+          `Server-mode grid "${itemId}" in "${appId}" with pagination enabled must define both responseMapping.itemsPath and responseMapping.totalPath.`,
+        );
+      }
+    }
+
+    return {
+      endpoint,
+      method,
+      mode,
+      pagination,
+      ...(responseMapping ? { responseMapping } : {}),
+    };
+  }
+
+  private normalizeRelativeEndpoint(value: unknown, itemId: string, appId: string): string {
+    const endpoint = this.readRequiredString(value, `grid.api.endpoint (${itemId})`, appId);
+    if (
+      endpoint.includes('://') ||
+      endpoint.startsWith('//') ||
+      !endpoint.startsWith('/') ||
+      endpoint.split('/').some((part) => part === '..')
+    ) {
+      throw new Error(
+        `Grid API endpoint "${endpoint}" for "${itemId}" in "${appId}" must be a relative path starting with "/".`,
+      );
+    }
+    return endpoint;
+  }
+
+  private normalizeGridMethod(
+    value: unknown,
+    itemId: string,
+    appId: string,
+  ): GridDataSourceMethod {
+    if (value === undefined) {
+      return 'GET';
+    }
+    if (typeof value !== 'string' || value.trim().toUpperCase() !== 'GET') {
+      throw new Error(
+        `Grid API method for "${itemId}" in "${appId}" must be "GET".`,
+      );
+    }
+    return 'GET';
+  }
+
+  private normalizeGridMode(
+    value: unknown,
+    itemId: string,
+    appId: string,
+  ): GridDataSourceMode {
+    if (value !== 'client' && value !== 'server') {
+      throw new Error(
+        `Grid mode for "${itemId}" in "${appId}" must be "client" or "server".`,
+      );
+    }
+    return value;
+  }
+
+  private normalizeGridPagination(
+    value: unknown,
+    itemId: string,
+    appId: string,
+  ): GridPaginationConfiguration {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error(`Grid pagination for "${itemId}" in "${appId}" must be an object.`);
+    }
+
+    const record = value as Record<string, unknown>;
+    const defaults = this.defaultGridPagination();
+    const enabled = record['enabled'] === undefined ? defaults.enabled : record['enabled'];
+    if (typeof enabled !== 'boolean') {
+      throw new Error(`Grid pagination "enabled" for "${itemId}" in "${appId}" must be a boolean.`);
+    }
+
+    const pageSize = record['pageSize'] === undefined ? defaults.pageSize : record['pageSize'];
+    if (
+      typeof pageSize !== 'number' ||
+      !Number.isInteger(pageSize) ||
+      pageSize <= 0 ||
+      pageSize > 100
+    ) {
+      throw new Error(
+        `Grid pagination "pageSize" for "${itemId}" in "${appId}" must be a positive integer <= 100.`,
+      );
+    }
+
+    const pageSizeOptions =
+      record['pageSizeOptions'] === undefined
+        ? defaults.pageSizeOptions
+        : record['pageSizeOptions'];
+    if (
+      !Array.isArray(pageSizeOptions) ||
+      pageSizeOptions.length === 0 ||
+      !pageSizeOptions.every(
+        (size) => typeof size === 'number' && Number.isInteger(size) && size > 0 && size <= 100,
+      )
+    ) {
+      throw new Error(
+        `Grid pagination "pageSizeOptions" for "${itemId}" in "${appId}" must be a non-empty array of positive integers <= 100.`,
+      );
+    }
+    if (new Set(pageSizeOptions).size !== pageSizeOptions.length) {
+      throw new Error(
+        `Grid pagination "pageSizeOptions" for "${itemId}" in "${appId}" must contain unique values.`,
+      );
+    }
+    if (!pageSizeOptions.includes(pageSize)) {
+      throw new Error(
+        `Grid pagination "pageSize" (${pageSize}) for "${itemId}" in "${appId}" must be included in pageSizeOptions.`,
+      );
+    }
+
+    return {
+      enabled,
+      pageSize,
+      pageSizeOptions,
+    };
+  }
+
+  private normalizeGridResponseMapping(
+    value: unknown,
+    itemId: string,
+    appId: string,
+  ): GridResponseMappingConfiguration {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error(
+        `Grid responseMapping for "${itemId}" in "${appId}" must be an object.`,
+      );
+    }
+
+    const record = value as Record<string, unknown>;
+    const itemsPath = this.readOptionalString(
+      record['itemsPath'],
+      `grid.responseMapping.itemsPath (${itemId})`,
+      appId,
+    );
+    const totalPath = this.readOptionalString(
+      record['totalPath'],
+      `grid.responseMapping.totalPath (${itemId})`,
+      appId,
+    );
+
+    if (itemsPath !== undefined && !itemsPath) {
+      throw new Error(
+        `Grid responseMapping "itemsPath" for "${itemId}" in "${appId}" cannot be empty.`,
+      );
+    }
+    if (totalPath !== undefined && !totalPath) {
+      throw new Error(
+        `Grid responseMapping "totalPath" for "${itemId}" in "${appId}" cannot be empty.`,
+      );
+    }
+
+    return {
+      ...(itemsPath !== undefined ? { itemsPath } : {}),
+      ...(totalPath !== undefined ? { totalPath } : {}),
+    };
+  }
+
+  private defaultGridPagination(): GridPaginationConfiguration {
+    return {
+      enabled: true,
+      pageSize: 20,
+      pageSizeOptions: [10, 20, 50, 100],
     };
   }
 
