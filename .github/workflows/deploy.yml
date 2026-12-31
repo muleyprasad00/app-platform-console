@@ -29,12 +29,15 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      version: ${{ steps.check-version.outputs.version }}
 
     steps:
       - name: Checkout requested ref
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -48,8 +51,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run Configuration tab regression tests
-        run: npm test -- --include src/app/pages/configuration/configuration.spec.ts --watch=false --isolate=false
+      - name: Lint source formatting
+        run: npx prettier --check "src/**/*.{ts,html,scss}"
+
+      - name: Run tests
+        run: npm test -- --watch=false --isolate=false
+
+      - name: Check release version
+        id: check-version
+        run: node scripts/check-release-version.js
 
       - name: Build Angular for GitHub Pages
         env:
@@ -82,3 +92,23 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  tag:
+    name: Create Deployment Tag
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout deployed ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Create and push deployed build tag
+        env:
+          BUILD_VERSION: ${{ needs.build.outputs.version }}
+          CREATE_BUILD_TAG_PUSH: "true"
+        run: npm run create:build-tag
